@@ -16,11 +16,14 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const dns = require('dns');
+const net = require('net');
 const { Vault, canonical } = require('./lib/vault');
 const { PairingSite } = require('./lib/pairing');
 const { Batcher } = require('./lib/batch');
 const { renderIndex, FILENAME } = require('./lib/index-template');
 const { whatsappConnector } = require('./lib/connector');
+const VERSION = require('./package.json').version;
 
 const PUBLIC = path.join(__dirname, 'public');
 const TYPES = {
@@ -98,12 +101,61 @@ function serveStatic(res, pathname) {
 // masks an ID for logs: enough to correlate, not enough to use
 const mask = (id) => (id ? `${id.slice(0, 8)}…` : '-');
 
+// One TCP connect to host:443. The site never needs this to pair; it exists so a host
+// that cannot reach WhatsApp can say so instead of leaving "Linking failed" unexplained.
+function probe(host, family, ms = 5000) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const sock = net.connect({ host, port: 443, family, timeout: ms });
+    let done = false;
+    const finish = (result) => {
+      if (done) return;
+      done = true;
+      sock.destroy();
+      resolve({ host, family, ms: Date.now() - started, ...result });
+    };
+    sock.once('connect', () => finish({ ok: true }));
+    sock.once('timeout', () => finish({ ok: false, error: 'timeout' }));
+    sock.once('error', (err) => finish({ ok: false, error: err.code || err.message }));
+  });
+}
+
+// Is this host able to talk to WhatsApp at all? A job that dies before it shows a code
+// is a network or refusal problem, and this says which one in a single request.
+async function diagnose() {
+  const out = { version: VERSION, node: process.version, addresses: {}, connects: [], egress: null };
+  for (const [label, family] of [['ipv4', 4], ['ipv6', 6]]) {
+    try {
+      const found = await dns.promises.lookup('web.whatsapp.com', { family });
+      out.addresses[label] = found.address;
+    } catch (err) {
+      out.addresses[label] = null;
+      out.addresses[`${label}Error`] = err.code || err.message;
+    }
+  }
+  for (const [label, family] of [['ipv4', 4], ['ipv6', 6]]) {
+    const address = out.addresses[label];
+    if (address) out.connects.push(await probe(address, family));
+  }
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch('https://api.ipify.org?format=json', { signal: ctl.signal });
+    clearTimeout(timer);
+    out.egress = (await r.json()).ip || null;
+  } catch (err) {
+    out.egress = null;
+  }
+  return out;
+}
+
 function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs = 5 * 60 * 1000 } = {}) {
   const vault = new Vault({ ttlMs: sessionTtlMs });
   const site = new PairingSite({ vault, connector, log });
   const batcher = new Batcher({ site, vault, log });
   const pairHits = new Map();
   const sessionHits = new Map();
+  const diagCache = { at: 0, value: null }; // one probe per 30s is plenty
 
   function limited(map, address, limit, windowMs) {
     const now = Date.now();
@@ -144,12 +196,22 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
         return sendJson(res, 200, { ok: true });
       }
       if (pathname === '/health') {
-        // the page reads this to say how long a session ID lasts
-        return sendJson(res, 200, { ok: true, sessionMinutes: Math.round(vault.ttlMs / 60000) });
+        // the page reads this to say how long a session ID lasts; `version` makes a deploy visible
+        return sendJson(res, 200, { ok: true, sessionMinutes: Math.round(vault.ttlMs / 60000), version: VERSION });
       }
       if (pathname === '/api/status') {
         // the page's live badge: no maintenance mode, no announcement
         return sendJson(res, 200, { maintenance: { on: false, message: '' }, announcement: null });
+      }
+
+      if (pathname === '/api/diag') {
+        // "is this host able to reach WhatsApp?" — DNS, a TCP connect per family, egress IP
+        const now = Date.now();
+        if (!diagCache.value || now - diagCache.at > 30 * 1000) {
+          diagCache.value = await diagnose();
+          diagCache.at = now;
+        }
+        return sendJson(res, 200, diagCache.value);
       }
 
       if (pathname === '/api/pair' && req.method === 'POST') {

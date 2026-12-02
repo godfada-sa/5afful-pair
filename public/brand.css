@@ -1,5 +1,5 @@
-/* 5AFFUL brand overrides: the mark is a gradient "5" monogram, not the TF glyph.
-   Loaded after the TurboFex stylesheets so nothing else about the page changes. */
+/* 5AFFUL brand overrides: the mark is a gradient "5" monogram, not an older glyph.
+   Loaded after the SAFFUL stylesheets so nothing else about the page changes. */
 .mark { width: 24px; height: 24px; }
 .mark img, .mark .mf { display: none !important; }
 .mark::after { display: none !important; }

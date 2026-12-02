@@ -22,7 +22,7 @@
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { setMenu(false); btn.focus(); } });
   }
 
-  // dark / light switch: tf2-theme.js decides and remembers; this only presses the button and keeps its label right
+  // dark / light switch: safful-theme.js decides and remembers; this only presses the button and keeps its label right
   var tg = d.getElementById('ttheme');
   function paintToggle() {
     var light = d.documentElement.getAttribute('data-theme') === 'light';
@@ -30,8 +30,8 @@
   }
   if (tg) {
     paintToggle();
-    tg.addEventListener('click', function () { if (window.TFTheme) window.TFTheme.toggle(); });
-    window.addEventListener('tfx-theme', paintToggle);   // also when the phone's own setting or another tab changes it
+    tg.addEventListener('click', function () { if (window.SaffulTheme) window.SaffulTheme.toggle(); });
+    window.addEventListener('safful-theme', paintToggle);   // also when the phone's own setting or another tab changes it
   }
 
   // mark where you are
@@ -75,13 +75,13 @@
     var p = d.createElement('p'); p.textContent = text; box.appendChild(p);
     if (closable) {
       var b = d.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Dismiss'); b.textContent = '×';
-      b.addEventListener('click', function () { try { sessionStorage.setItem('tfx-notice', id); } catch (e) { /* fine */ } box.remove(); });
+      b.addEventListener('click', function () { try { sessionStorage.setItem('safful-notice', id); } catch (e) { /* fine */ } box.remove(); });
       box.appendChild(b);
     }
     d.body.insertBefore(box, d.body.firstChild);
   }
-  function seen(id) { try { return sessionStorage.getItem('tfx-notice') === id; } catch (e) { return false; } }
-  function get(url) { return (window.TFLoad ? TFLoad.fetch(url, { cache: 'no-store', credentials: 'omit' }, 10000) : fetch(url, { cache: 'no-store', credentials: 'omit' })).then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); }); }
+  function seen(id) { try { return sessionStorage.getItem('safful-notice') === id; } catch (e) { return false; } }
+  function get(url) { return (window.SaffulLoad ? SaffulLoad.fetch(url, { cache: 'no-store', credentials: 'omit' }, 10000) : fetch(url, { cache: 'no-store', credentials: 'omit' })).then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); }); }
   Promise.all([get('/health'), get('/api/status')]).then(function (res) {
     var health = res[0], st = res[1];
     if (!health || health.ok !== true) { setStatus('down', 'Status unavailable'); pairLive('down', 'The pairing service cannot be reached right now.'); return; }

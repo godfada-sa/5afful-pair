@@ -102,3 +102,30 @@ that file changes; the one-off script lives outside this repo
 
 `PAIR_LIMIT` 8 per 10 min per address, `SESSION_LIMIT` 20 per min,
 `MAX_JOBS` 40 (jobs + batches). Every JSON answer is `no-store`.
+
+## When linking fails on the host
+
+A job that ends in `failed` before it ever shows a code or a QR is a refused
+WhatsApp handshake, not a bug in the page. Since 1.1.2 the failure text carries
+WhatsApp's own code and sentence, so it says what happened instead of "check the
+internet":
+
+| code | what it means | what to do |
+|---|---|---|
+| `401` / `403` | WhatsApp refused the link outright | the number already has 4 linked devices, or the attempt was blocked — remove one and retry |
+| `428` / `405` / `503` | the handshake was cut before the code | the host's address is not accepted by WhatsApp — this is what datacenter IPs (Render, Railway, Fly) hit |
+| no code at all | the socket never opened | the host cannot reach `web.whatsapp.com` at all |
+
+The same build links fine from an ordinary connection, so when a host is the
+problem there are two ways out:
+
+1. **Run the site where the bot runs.** `npm install && npm start` in this
+   folder, then point the bot at it:
+   `PAIR_SITE_URL=http://localhost:3000` in `config.env`.
+2. **Keep the host, add a proxy.** Set `PAIR_PROXY` (or `HTTPS_PROXY`) to
+   `http://user:pass@host:port` in the host's environment. The socket and the
+   version lookup then go out through that proxy, so WhatsApp sees the proxy's
+   address instead of the datacenter's.
+
+Both are environment changes — no code change is needed for either.
+

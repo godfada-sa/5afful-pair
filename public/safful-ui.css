@@ -1,5 +1,5 @@
-/* TurboFex site v2 look (v3.6.0). One small stylesheet for every redesigned page: dark only, one accent, one width, one spacing scale.
-   Only the redesigned pages load this file. The older pages keep tfx.css until they are redone. No inline styles anywhere (the site's security rule forbids them). */
+/* SAFFUL site v2 look (v3.6.0). One small stylesheet for every redesigned page: dark only, one accent, one width, one spacing scale.
+   Only the redesigned pages load this file. The older pages keep their own stylesheet until they are redone. No inline styles anywhere (the site's security rule forbids them). */
 :root {
   --bg: #050506; --s1: #0d0d10; --s2: #141418; --s3: #1b1b21;
   --line: rgb(var(--w) / .07); --line2: rgb(var(--w) / .13);
@@ -199,7 +199,7 @@ details p a { color: var(--t); text-decoration: underline; text-decoration-color
 /* the page behind the phone's top bar and the overscroll area follows the mode too */
 html { background: var(--bg); }
 
-/* v3.17.0: the TurboFex logo (real transparent pictures, one for light and one for dark) */
+/* v3.17.0: the SAFFUL logo (real transparent pictures, one for light and one for dark) */
 .mark { position: relative; display: inline-block; flex: none; width: 34px; height: 24px; }
 .mark img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 0; }
 .mark .m-d { display: none; }
@@ -208,11 +208,11 @@ html { background: var(--bg); }
 .logo { gap: 9px; }
 .mark::after { content: ""; position: absolute; inset: 0; pointer-events: none; -webkit-mask: url(/logo-light.png) center / contain no-repeat; mask: url(/logo-light.png) center / contain no-repeat; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / .95) 50%, transparent 60%) 160% 0 / 260% 100% no-repeat; }
 @media (prefers-reduced-motion: no-preference) {
-  .mark img { animation: tflogoin .9s cubic-bezier(.2, .8, .2, 1) both; }
-  .mark::after { animation: tfglint 5s ease-in-out 1.4s infinite; }
+  .mark img { animation: safful-logo-in .9s cubic-bezier(.2, .8, .2, 1) both; }
+  .mark::after { animation: safful-glint 5s ease-in-out 1.4s infinite; }
 }
-@keyframes tflogoin { from { opacity: 0; transform: translateX(-8px) scale(.82); } to { opacity: 1; transform: none; } }
-@keyframes tfglint { 0% { background-position: 160% 0; } 28%, 100% { background-position: -60% 0; } }
+@keyframes safful-logo-in { from { opacity: 0; transform: translateX(-8px) scale(.82); } to { opacity: 1; transform: none; } }
+@keyframes safful-glint { 0% { background-position: 160% 0; } 28%, 100% { background-position: -60% 0; } }
 .lnk .nd .mark { width: 34px; height: 24px; }
 
 /* footer: two columns that do not wait for each other, Legal in one row (no empty gaps) */
@@ -226,28 +226,28 @@ html { background: var(--bg); }
 .flegal ul { display: flex; flex-wrap: wrap; gap: 0 18px; }
 /* the 3D block now turns slowly, and has a light-mode look */
 /* The cube TUMBLES like a small object floating in space. Three things move it, all with transform-type properties only:
-   1) `transform` (tfspin, 48 s, linear): it turns on the X, Y and Z axes at the same time at three different steady speeds
+   1) `transform` (safful-spin, 48 s, linear): it turns on the X, Y and Z axes at the same time at three different steady speeds
       (2 turns, 3 turns and 1 turn per loop). Because the three turns are chained, the cube rolls forward, turns sideways and
       tilts diagonally all at once, so it keeps reaching new orientations and shows different faces in turn instead of
       spinning around one axis. Every angle ends a whole number of turns later, so the loop has no jump.
-   2) `rotate` (tftumble, 13 s, back and forth): the whole tumbling cube leans a little around a slanted axis, so the speed and the
+   2) `rotate` (safful-tumble, 13 s, back and forth): the whole tumbling cube leans a little around a slanted axis, so the speed and the
       direction of the tumble keep changing a little.
-   3) `translate` (tffloat): a soft float up and down.
+   3) `translate` (safful-float): a soft float up and down.
    Nothing else moves, the cube stays centred, and there is no motion when the phone asks for reduced motion. */
 .cube { -webkit-transform-style: preserve-3d; will-change: transform; }
 .cu, .cu b { -webkit-transform-style: preserve-3d; -webkit-backface-visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .cube { animation: tfspin 48s linear infinite, tftumble 13s ease-in-out infinite alternate, tffloat 7s ease-in-out infinite alternate; }
+  .cube { animation: safful-spin 48s linear infinite, safful-tumble 13s ease-in-out infinite alternate, safful-float 7s ease-in-out infinite alternate; }
 }
-@keyframes tfspin {
+@keyframes safful-spin {
   from { transform: rotateX(-24deg) rotateY(36deg) rotateZ(0deg); }
   to { transform: rotateX(696deg) rotateY(1116deg) rotateZ(360deg); }
 }
-@keyframes tftumble {
+@keyframes safful-tumble {
   from { rotate: 1 .55 .25 -18deg; }
   to { rotate: 1 .55 .25 18deg; }
 }
-@keyframes tffloat { from { translate: 0 -.35rem 0; } to { translate: 0 .35rem 0; } }
+@keyframes safful-float { from { translate: 0 -.35rem 0; } to { translate: 0 .35rem 0; } }
 :root[data-theme="light"] .cu b { border-color: rgb(var(--w) / .2); background: linear-gradient(145deg, #ffffff 0%, #ececf3 60%, #e0e0ea 100%); box-shadow: inset 0 0 .6rem rgb(var(--w) / .05); }
 :root[data-theme="light"] .cu .f3 { background: linear-gradient(145deg, #f3f3f8, #dedee8); }
 :root[data-theme="light"] .cu .f4 { background: linear-gradient(145deg, #eaeaf2, #d6d6e2); }
@@ -409,21 +409,21 @@ html { background: var(--bg); }
 @keyframes modglow { 0%, 34% { opacity: 0; } 46% { opacity: 1; } 58%, 100% { opacity: 0; } }
 
 /* v3.22.0: small interface motion. Panels that appear (steps, results, errors, tabs, menu) fade and slide in softly. Never for reduced motion. */
-/* v3.24.0: the icon tile no longer moves as one piece. Only the icon drawing moves (tf2-icons.css), the tile just glows. */
+/* v3.24.0: the icon tile no longer moves as one piece. Only the icon drawing moves (safful-icons.css), the tile just glows. */
 .row .ico { transition: box-shadow .22s ease; }
 a.row:hover .ico, a.row:focus-visible .ico { box-shadow: 0 6px 14px rgb(var(--c, var(--acc)) / .28); }
 a.row .go { transition: transform .2s ease, color .2s ease; } a.row:hover .go, a.row:focus-visible .go { transform: translateX(3px); }
 .xtiles a.row:hover .go, .xtiles a.row:focus-visible .go { transform: translate(2px, -2px); }
 .btn { transition: background-color .18s ease, transform .12s ease, border-color .18s ease; } .btn:active:not(:disabled) { transform: scale(.98); }
 @media (prefers-reduced-motion: no-preference) {
-  .menu:not([hidden]) { animation: tfmenuin .18s cubic-bezier(.2, .8, .2, 1) both; transform-origin: top right; }
-  .menu.out { animation: tfmenuout .14s ease-in both; }
-  .step:not([hidden]), #pane-qr:not([hidden]), .dv [id^="v-"]:not([hidden]), .err:not([hidden]), .codemsg:not([hidden]), #retry:not([hidden]), .qrmsg:not([hidden]), #pdetail:not([hidden]), .dnotice:not([hidden]), .pcols:not([hidden]) { animation: tfpanelin .26s ease-out both; }
+  .menu:not([hidden]) { animation: safful-menu-in .18s cubic-bezier(.2, .8, .2, 1) both; transform-origin: top right; }
+  .menu.out { animation: safful-menu-out .14s ease-in both; }
+  .step:not([hidden]), #pane-qr:not([hidden]), .dv [id^="v-"]:not([hidden]), .err:not([hidden]), .codemsg:not([hidden]), #retry:not([hidden]), .qrmsg:not([hidden]), #pdetail:not([hidden]), .dnotice:not([hidden]), .pcols:not([hidden]) { animation: safful-panel-in .26s ease-out both; }
   .step:not([hidden]) { animation-duration: .32s; }
 }
-@keyframes tfmenuin { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
-@keyframes tfmenuout { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px) scale(.97); } }
-@keyframes tfpanelin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes safful-menu-in { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes safful-menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px) scale(.97); } }
+@keyframes safful-panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* v3.22.1: tighter space around the two Home animations; solid sides of the small modules take the module's own colour (so they read as thickness, not as pale slivers) */
 .hub3d { margin-top: -22px; } .eng3d { margin-top: -8px; }

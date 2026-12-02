@@ -88,5 +88,5 @@
     res.state = 'valid'; res.e164 = c.dial + nat; res.remaining = 0; return res;
   }
   var api = { COUNTRIES: COUNTRIES, byIso: byIso, flag: flag, analyze: analyze, NANP_REST: NANP_REST };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TFX_PHONE = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SAFFUL_PHONE = api;
 })(typeof window !== 'undefined' ? window : this);

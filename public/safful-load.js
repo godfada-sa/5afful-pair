@@ -1,13 +1,13 @@
-/* TurboFex loading kit (v3.26.0). One small script, loaded in the head of every page (styles: tf2-load.css).
+/* SAFFUL loading kit (v3.26.0). One small script, loaded in the head of every page (styles: safful-load.css).
    1) A thin violet line when a link to another page is tapped (no full-screen loading screen).
-   2) TFLoad: shared helpers the pages use, so every page loads, waits and fails the same way:
-      TFLoad.fetch(url, opts, ms)    - a fetch that gives up after ms (default 20 s) with an error where error.timeout is true
-      TFLoad.latest(key, url, ...)   - same, but a newer call with the same key cancels the older one
-      TFLoad.busy(btn, 'Saving…')    - button shows a small indicator + the new label, cannot be pressed twice; returns done()
-      TFLoad.run(btn, label, fn)     - busy() around a promise; always restores the button, success or failure
-      TFLoad.mount(box, 'cards', 6)  - placeholders for one list while it loads;  TFLoad.skeleton(kind, n) builds them
-      TFLoad.state(box, {kind, title, text, retry})  - an honest message (error / unavailable / empty) with a Try again button
-      TFLoad.bar(parent)             - a progress bar: indeterminate until you call set(percent) with real progress */
+   2) SaffulLoad: shared helpers the pages use, so every page loads, waits and fails the same way:
+      SaffulLoad.fetch(url, opts, ms)    - a fetch that gives up after ms (default 20 s) with an error where error.timeout is true
+      SaffulLoad.latest(key, url, ...)   - same, but a newer call with the same key cancels the older one
+      SaffulLoad.busy(btn, 'Saving…')    - button shows a small indicator + the new label, cannot be pressed twice; returns done()
+      SaffulLoad.run(btn, label, fn)     - busy() around a promise; always restores the button, success or failure
+      SaffulLoad.mount(box, 'cards', 6)  - placeholders for one list while it loads;  SaffulLoad.skeleton(kind, n) builds them
+      SaffulLoad.state(box, {kind, title, text, retry})  - an honest message (error / unavailable / empty) with a Try again button
+      SaffulLoad.bar(parent)             - a progress bar: indeterminate until you call set(percent) with real progress */
 (function () {
   'use strict';
   var W = window, d = document, root = d.documentElement;
@@ -27,7 +27,7 @@
   }
   function navStart() {
     navCleanup();
-    navBar = d.createElement('div'); navBar.id = 'tfnav'; navBar.setAttribute('aria-hidden', 'true'); navBar.innerHTML = '<i></i>'; root.appendChild(navBar);
+    navBar = d.createElement('div'); navBar.id = 'safful-nav'; navBar.setAttribute('aria-hidden', 'true'); navBar.innerHTML = '<i></i>'; root.appendChild(navBar);
     navTimers.push(setTimeout(navCleanup, NAV_LIMIT));         // the page never changed (offline, blocked): hand the page back
   }
   d.addEventListener('click', function (ev) {
@@ -49,7 +49,7 @@
 
   /* ---------- 2) shared helpers ---------- */
   var latestCalls = {};
-  function tfetch(url, opts, ms) {
+  function saffulFetch(url, opts, ms) {
     opts = opts || {};
     if (!W.AbortController) return fetch(url, opts);
     var c = new AbortController(), timedOut = false;
@@ -64,10 +64,10 @@
   }
   function latest(key, url, opts, ms) {
     var old = latestCalls[key]; if (old && old.abort) old.abort();
-    if (!W.AbortController) return tfetch(url, opts, ms);
+    if (!W.AbortController) return saffulFetch(url, opts, ms);
     var c = new AbortController(); latestCalls[key] = c;
     var o = {}; for (var k in (opts || {})) o[k] = opts[k]; o.signal = c.signal;
-    return tfetch(url, o, ms).then(function (r) { if (latestCalls[key] === c) delete latestCalls[key]; return r; }, function (e) { if (latestCalls[key] === c) delete latestCalls[key]; throw e; });
+    return saffulFetch(url, o, ms).then(function (r) { if (latestCalls[key] === c) delete latestCalls[key]; return r; }, function (e) { if (latestCalls[key] === c) delete latestCalls[key]; throw e; });
   }
   function isCancel(e) { return !!(e && e.name === 'AbortError' && !e.timeout); }
 
@@ -142,5 +142,5 @@
     };
   }
 
-  W.TFLoad = { fetch: tfetch, latest: latest, isCancel: isCancel, busy: busy, run: run, skeleton: skeleton, mount: mount, unmount: unmount, state: state, why: why, bar: bar, reduced: reduce };
+  W.SaffulLoad = { fetch: saffulFetch, latest: latest, isCancel: isCancel, busy: busy, run: run, skeleton: skeleton, mount: mount, unmount: unmount, state: state, why: why, bar: bar, reduced: reduce };
 })();

@@ -1,5 +1,5 @@
-/* TurboFex icon motion (v3.24.0). Finds each icon by its drawing, gives it a name (data-ic), and starts its slow idle move only while it is on screen.
-   The moves themselves are in tf2-icons.css. Same drawing = same name = same move, on every page, the Developer Centre and the admin.
+/* SAFFUL icon motion (v3.24.0). Finds each icon by its drawing, gives it a name (data-ic), and starts its slow idle move only while it is on screen.
+   The moves themselves are in safful-icons.css. Same drawing = same name = same move, on every page, the Developer Centre and the admin.
    Nothing here changes how an icon looks. Reduce Motion: the styles do not apply, so icons stay still. */
 (function () {
   'use strict';

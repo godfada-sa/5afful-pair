@@ -1,15 +1,15 @@
-/* TurboFex loading kit.
+/* SAFFUL loading kit.
    Level A: a thin line when a link to another page is tapped (there is no full-screen loading screen).
    Level B: placeholders for one list, card or table that is waiting for data (.skel, .ld-*).
    Level C: a small indicator inside a button that is working (.ld-busy) and a small progress bar (.ld-bar).
    All colours come from the site tokens, so light and dark both work. Motion is inside the no-preference block. */
 
-/* ---- colour switch: no element fades its own colours while light/dark changes (tf2-theme.js adds the class for a moment) ---- */
-html.tf-sw, html.tf-sw *, html.tf-sw *::before, html.tf-sw *::after { transition: none !important; }
+/* ---- colour switch: no element fades its own colours while light/dark changes (safful-theme.js adds the class for a moment) ---- */
+html.safful-sw, html.safful-sw *, html.safful-sw *::before, html.safful-sw *::after { transition: none !important; }
 
 /* ---- a thin line when a link to another page is tapped ---- */
-#tfnav { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 2147482999; pointer-events: none; overflow: hidden; }
-#tfnav i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #6c5ce7; opacity: .85; transform: scaleX(.3); transform-origin: 0 50%; }
+#safful-nav { position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 2147482999; pointer-events: none; overflow: hidden; }
+#safful-nav i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #6c5ce7; opacity: .85; transform: scaleX(.3); transform-origin: 0 50%; }
 
 /* ---- Level B: placeholders ---- */
 .skel, .ld-sk { display: block; border-radius: var(--r, 14px); background-color: rgb(var(--w, 128 128 160) / .07); background-image: linear-gradient(100deg, transparent 30%, rgb(var(--acc, 108 92 231) / .16) 50%, transparent 70%); background-size: 220% 100%; background-position: 160% 0; background-repeat: no-repeat; }
@@ -43,7 +43,7 @@ html.tf-sw, html.tf-sw *, html.tf-sw *::before, html.tf-sw *::after { transition
 .ld-hide { display: none !important; }
 
 @media (prefers-reduced-motion: no-preference) {
-  #tfnav i { animation: tbNav 8s cubic-bezier(.1, .7, .2, 1) both; }
+  #safful-nav i { animation: tbNav 8s cubic-bezier(.1, .7, .2, 1) both; }
   .skel, .ld-sk { animation: ldShim 1.5s linear infinite; }
   .ld-busy::before, .ld-spin { animation: ldSpin .75s linear infinite; }
   .ld-bar.ld-ind i { animation: ldBar 1.2s ease-in-out infinite; }

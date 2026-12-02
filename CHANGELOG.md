@@ -1,0 +1,36 @@
+# Changelog
+
+## 1.1.2 — linking says why it failed, and a host that cannot reach WhatsApp can be checked
+
+- A pairing attempt that dies before it ever shows a code now reports WhatsApp's own
+  close code and sentence instead of "check the internet connection". That message is
+  what tells the difference between a refused link (401/403) and a host whose address
+  WhatsApp will not answer (428/405/503).
+- The retry ladder no longer repeats one guess: the first attempt asks for the current
+  WhatsApp Web version, the second asks the library, the third uses the built-in one.
+- `dns.setDefaultResultOrder('ipv4first')` — a container with no IPv6 route used to fail
+  the socket on the IPv6 address in milliseconds, which looked like a refusal.
+- `PAIR_PROXY` / `HTTPS_PROXY` is honoured for the socket, the media fetches and the
+  version lookup, so a datacenter host can link through a proxy without a code change.
+- `GET /api/diag` answers, in one request, whether this host can reach WhatsApp: the A
+  and AAAA records, a TCP connect to 443 on each, the egress address and the site version.
+  Cached for 30 seconds.
+- `GET /health` now carries `version`, so a deploy is visible without guessing.
+- The island no longer says "Linking failed" on its own: it shows the first clause of the
+  real reason, and the full sentence stays underneath.
+- `lib/template/index.js.tpl` is read as LF, so a Windows checkout hands out the same
+  `index.js` a Linux host does (and the bundle tests pass on Windows again).
+- The page and its assets are the 5AFFUL set (`safful-*.css` / `safful-*.js`), replacing
+  the `tf2-*` files.
+
+## 1.1.1 — index.js without the comment wall, one marker for the second device
+
+- The downloaded `index.js` opens on code: no comment block above the `SESSION_IDS` line.
+- One marker line for the second device, so the file is byte-identical for one ID and two.
+
+## 1.1.0 — pair one or two numbers and hand back a ready index.js
+
+- One or two numbers in a single visit, sequential, with the linked one kept when the
+  second fails and retried on its own.
+- `GET /api/bundle/<batch>/index.js` renders the bot's own bootstrap with the IDs inside.
+- Session IDs last 5 minutes and can be read repeatedly until then.

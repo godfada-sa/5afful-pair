@@ -5,7 +5,7 @@
   var job = null, poll = null, method = 'code', dmPolls = 0, lastCode = '';
   var submitting = false, checking = false, reqId = 0, lastNumber = '';
   var batch = null, devices = 1, lastNumber2 = '', ids = [];
-  var snd = function (n) { if (window.tfxSound) window.tfxSound.play(n); };
+  var snd = function (n) { if (window.saffulSound) window.saffulSound.play(n); };
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // lets :active (the press effect) work on iPhone Safari
   document.addEventListener('touchstart', function () {}, { passive: true });
@@ -22,9 +22,9 @@
     return Promise.race([Promise.all(imgs.map(function (i) { return i.decode ? i.decode().catch(function () {}) : null; })), wait]);
   }
   artReady();                                            // both hero pictures are decoded in advance, so the switch below can be instant
-  themeBtn.addEventListener('click', function () { if (window.TFTheme) window.TFTheme.toggle(); });
+  themeBtn.addEventListener('click', function () { if (window.SaffulTheme) window.SaffulTheme.toggle(); });
   syncTheme();
-  window.addEventListener('tfx-theme', syncTheme);   // the phone's own light/dark setting changed
+  window.addEventListener('safful-theme', syncTheme);   // the phone's own light/dark setting changed
 
   // floating navigation: a deeper shadow once the page has scrolled, and the menu closes when you scroll
   var bar = $('island'), ticking = false, scrollT = 0;
@@ -93,12 +93,12 @@
     if (b.classList.contains('link') || b.classList.contains('navlink') || b.classList.contains('cbtn')) return snd('tap');
   }, true);
   function syncSound() {
-    var on = !!(window.tfxSound && window.tfxSound.isOn());
+    var on = !!(window.saffulSound && window.saffulSound.isOn());
     $('m-sound').setAttribute('aria-checked', on ? 'true' : 'false');
     $('m-sound-t').textContent = 'Sound: ' + (on ? 'On' : 'Off');
   }
-  if (window.tfxSound) {
-    $('m-sound').addEventListener('click', function () { var v = window.tfxSound.set(!window.tfxSound.isOn()); syncSound(); if (v) snd('tap'); });
+  if (window.saffulSound) {
+    $('m-sound').addEventListener('click', function () { var v = window.saffulSound.set(!window.saffulSound.isOn()); syncSound(); if (v) snd('tap'); });
     syncSound();
   } else { $('m-sound').hidden = true; }
   $('m-code').addEventListener('click', function () { menuPick('code'); });
@@ -115,7 +115,7 @@
   }
   // button feedback states: 'done' (copied), 'fail', 'shake'
   function flash(btn, cls, ms) {
-    if (cls === 'shake' && window.tfxSound) window.tfxSound.play('error');
+    if (cls === 'shake' && window.saffulSound) window.saffulSound.play('error');
     btn.classList.remove('done', 'fail', 'shake'); void btn.offsetWidth;
     btn.classList.add(cls);
     if (btn._f) clearTimeout(btn._f);
@@ -140,7 +140,7 @@
   }
   // an unfinished attempt survives a refresh: only the attempt number is kept in this tab (never the session ID itself,
   // which the server hands out again while it is still valid)
-  var JOBKEY = 'tfx-job', restoring = false;
+  var JOBKEY = 'safful-job', restoring = false;
   function saveJob() { try { sessionStorage.setItem(JOBKEY, JSON.stringify({ job: job, batch: batch, method: method, devices: devices })); } catch (e) { /* fine */ } }
   function clearJob() { try { sessionStorage.removeItem(JOBKEY); } catch (e) { /* fine */ } }
   function setText(el, msg) { el.textContent = msg || ''; el.hidden = !msg; }
@@ -257,7 +257,7 @@
   requestAnimationFrame(function () { requestAnimationFrame(function () { tabs.classList.add('ready'); }); });
 
   // ---------- phone number: country, digits left, checks ----------
-  var P = window.TFX_PHONE, num = $('number'), iso = '', lastCountry = '';
+  var P = window.SAFFUL_PHONE, num = $('number'), iso = '', lastCountry = '';
   // the likely country: the phone's time zone first, then the language region (no tracking, nothing is sent anywhere)
   var TZ = { 'Africa/Lagos': 'NG', 'Africa/Accra': 'GH', 'Africa/Johannesburg': 'ZA', 'Africa/Nairobi': 'KE', 'Africa/Kampala': 'UG', 'Africa/Dar_es_Salaam': 'TZ', 'Africa/Addis_Ababa': 'ET', 'Africa/Kigali': 'RW', 'Africa/Lusaka': 'ZM', 'Africa/Harare': 'ZW', 'Africa/Douala': 'CM', 'Africa/Abidjan': 'CI', 'Africa/Dakar': 'SN', 'Africa/Cairo': 'EG', 'Africa/Casablanca': 'MA', 'Africa/Algiers': 'DZ', 'Africa/Tunis': 'TN', 'Africa/Luanda': 'AO', 'Africa/Maputo': 'MZ', 'Africa/Windhoek': 'NA', 'Africa/Gaborone': 'BW', 'Africa/Khartoum': 'SD', 'Africa/Freetown': 'SL', 'Africa/Monrovia': 'LR', 'Africa/Lome': 'TG', 'Africa/Porto-Novo': 'BJ',
     'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Phoenix': 'US', 'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'America/Mexico_City': 'MX', 'America/Sao_Paulo': 'BR', 'America/Argentina/Buenos_Aires': 'AR', 'America/Bogota': 'CO', 'America/Santiago': 'CL', 'America/Lima': 'PE', 'America/Caracas': 'VE', 'America/Jamaica': 'JM',
@@ -457,7 +457,7 @@
     busy(true);
     snd('press'); islLock = false; islandSet('working', 'Connecting…');
     swapText($('go-text'), sent === 'code' ? 'Generating…' : 'Preparing…');
-    TFLoad.fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method: sent, number: number, number2: number2, devices: devices, country: lastCountry }) }, 25000)
+    SaffulLoad.fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method: sent, number: number, number2: number2, devices: devices, country: lastCountry }) }, 25000)
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: {} }; }); })
       .then(function (x) {
         if (mine !== reqId) return;
@@ -521,7 +521,7 @@
     }
     if (job) fetch('/api/cancel/' + job, { method: 'POST' }).catch(function () {});
     clearJob(); job = null; checking = false;
-    TFLoad.fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method: sent, number: lastNumber, number2: lastNumber2, devices: devices, country: lastCountry }) }, 25000)
+    SaffulLoad.fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method: sent, number: lastNumber, number2: lastNumber2, devices: devices, country: lastCountry }) }, 25000)
       .then(read).then(function (x) {
         if (mine !== reqId) return;
         if (x.ok) { job = x.j.job; batch = x.j.batch || null; dmPolls = 0; saveJob(); }

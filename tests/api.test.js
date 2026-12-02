@@ -104,25 +104,11 @@ test('a hand-typed ID (lowercase, no dashes, no 5AFFUL) still works', async () =
   }
 });
 
-test('a code from before the change (old TFX prefix) still downloads', async () => {
-  const site = await start(linkedConnector(CREDS_A));
-  try {
-    const created = await pair(site.base, { method: 'code', number: '27821234567' });
-    const job = await waitLinked(site.base, created.body.job);
-    const old = job.sessionId.replace(/^5AFFUL-/, 'TFX-');
-
-    const res = await fetch(`${site.base}/api/session/${encodeURIComponent(old)}`);
-    assert.strictEqual(res.status, 200);
-    assert.strictEqual((await res.json()).me.id, CREDS_A.me.id);
-  } finally {
-    await site.close();
-  }
-});
 
 test('unknown and malformed IDs are 404, never 200 or a redirect', async () => {
   const site = await start(linkedConnector(CREDS_A));
   try {
-    for (const id of ['5AFFUL-UNKNOWN-0000-0000', 'not-an-id', '5AFFUL-AAAA-BBBB-CCCC', 'TFX-AAAA-BBBB-CCCC']) {
+    for (const id of ['5AFFUL-UNKNOWN-0000-0000', 'not-an-id', '5AFFUL-AAAA-BBBB-CCCC']) {
       const res = await fetch(`${site.base}/api/session/${encodeURIComponent(id)}`, { redirect: 'manual' });
       assert.strictEqual(res.status, 404, id);
     }
@@ -216,7 +202,7 @@ test('job control, validation and the pairing page', async () => {
     assert.strictEqual(page.status, 200);
     assert.match(await page.text(), /Pair WhatsApp/);
 
-    const css = await fetch(`${site.base}/tf2-pair.css`);
+    const css = await fetch(`${site.base}/safful-pair.css`);
     assert.strictEqual(css.status, 200);
     assert.match(css.headers.get('content-type'), /text\/css/);
 

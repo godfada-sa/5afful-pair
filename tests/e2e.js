@@ -66,7 +66,7 @@ async function part1() {
     assert.ok(html.includes('1 number') && html.includes('2 numbers'), 'the 1/2 choice is on the page');
     ok('the served page carries the 1-or-2 choice, the ID list and the download');
 
-    const css = await fetch(`${base}/tf2-pair.css`);
+    const css = await fetch(`${base}/safful-pair.css`);
     assert.strictEqual(css.status, 200);
     const sheet = await css.text();
     assert.ok(sheet.includes('.dsel') && sheet.includes('a.cta') && sheet.includes('.sidlist'));

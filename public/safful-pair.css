@@ -1,4 +1,4 @@
-/* Pair page only (v3.8.0). Same ids and state classes as the old pairing page, because the pairing script (app.js) is unchanged. Loaded after tf2.css. */
+/* Pair page only (v3.8.0). Same ids and state classes as the old pairing page, because the pairing script (app.js) is unchanged. Loaded after safful-ui.css. */
 .secure { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; color: rgb(var(--ok)); border: 1px solid rgb(var(--ok) / .35); background: rgb(var(--ok) / .08); }
 .secure svg { width: 16px; height: 16px; } .secure .short { display: none; }
 .pairlive { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--rc); background: var(--s1); font-size: 14px; color: var(--b); }
@@ -140,7 +140,7 @@ pre#env { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--line2); 
 
 
 /* ===== v3.14.0 redesign: a focused "pair" screen =====
-   One narrow panel. A little phone-to-TurboFex link drawing shows where you are.
+   One narrow panel. A little phone-to-SAFFUL link drawing shows where you are.
    violet = main actions, cyan = device info, green = success, amber = waiting/expiry, red = errors. */
 #main { background: radial-gradient(70% 320px at 50% 0, rgb(var(--acc) / .13), transparent 70%); }
 .ph .col, .mt .col, .sec .col { max-width: 440px; }
@@ -153,31 +153,31 @@ h1.page { margin: 0; font-size: 26px; letter-spacing: -.02em; text-align: center
 #connect .step { padding: 0; border: 0; border-radius: 0; background: none; }
 .stepper { display: none; }
 
-/* link drawing: phone ····· TurboFex */
+/* link drawing: phone ····· SAFFUL */
 .lnk { display: flex; align-items: center; justify-content: center; gap: 0; margin: 0 0 20px; }
 .lnk .nd { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; border: 1px solid var(--line2); background: var(--s2); color: var(--m); transition: .4s; }
 .lnk .nd img { border-radius: 8px; }
 .lnk .wire { display: flex; gap: 7px; width: 96px; justify-content: center; }
 .lnk .wire i { width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--w) / .16); transition: background .4s; }
 #connect[data-step="1"] .lnk .ph, #connect .lnk .nd:first-child { color: rgb(var(--cyan)); border-color: rgb(var(--cyan) / .4); }
-#connect[data-step="2"] .wire i { background: rgb(var(--cyan)); animation: tfwire 1.2s ease-in-out infinite; }
+#connect[data-step="2"] .wire i { background: rgb(var(--cyan)); animation: safful-wire 1.2s ease-in-out infinite; }
 #connect[data-step="2"] .wire i:nth-child(2) { animation-delay: .15s; } #connect[data-step="2"] .wire i:nth-child(3) { animation-delay: .3s; }
 #connect[data-step="2"] .wire i:nth-child(4) { animation-delay: .45s; } #connect[data-step="2"] .wire i:nth-child(5) { animation-delay: .6s; }
 #connect[data-step="3"] .wire i { background: rgb(var(--ok)); }
 #connect[data-step="3"] .lnk .nd { border-color: rgb(var(--ok) / .55); color: rgb(var(--ok)); }
-@keyframes tfwire { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes safful-wire { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #connect[data-step="2"] .wire i { animation: none; } }
-/* v3.25.0: the phone and TurboFex picture follows what is really happening.
+/* v3.25.0: the phone and SAFFUL picture follows what is really happening.
    Connecting (the request is running): violet dots travel along the wire. Waiting for WhatsApp: cyan (above). Linked: green (above).
    Ended or failed: red and still. */
-#connect.ldb .wire i { background: rgb(var(--acc)); animation: tfwire 1s ease-in-out infinite; }
+#connect.ldb .wire i { background: rgb(var(--acc)); animation: safful-wire 1s ease-in-out infinite; }
 #connect.ldb .wire i:nth-child(2) { animation-delay: .12s; } #connect.ldb .wire i:nth-child(3) { animation-delay: .24s; }
 #connect.ldb .wire i:nth-child(4) { animation-delay: .36s; } #connect.ldb .wire i:nth-child(5) { animation-delay: .48s; }
 #connect.ldb .lnk .nd { border-color: rgb(var(--acc) / .55); }
-#connect.ldb .lnk .nd.bot { animation: tfpulse 1.6s ease-in-out infinite; }
+#connect.ldb .lnk .nd.bot { animation: safful-pulse 1.6s ease-in-out infinite; }
 #connect.ldx[data-step] .wire i { background: rgb(var(--bad)); animation: none; }
 #connect.ldx[data-step] .lnk .nd { border-color: rgb(var(--bad) / .55); color: rgb(var(--bad)); }
-@keyframes tfpulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--acc) / .0); } 50% { box-shadow: 0 0 0 6px rgb(var(--acc) / .16); } }
+@keyframes safful-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(var(--acc) / .0); } 50% { box-shadow: 0 0 0 6px rgb(var(--acc) / .16); } }
 @media (prefers-reduced-motion: reduce) { #connect.ldb .wire i, #connect.ldb .lnk .nd.bot { animation: none; } }
 
 /* method tiles */

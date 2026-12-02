@@ -1,10 +1,10 @@
-/* TurboFex shared 3D scene kit (v3.22.0). Every page scene is built from the same parts:
+/* SAFFUL shared 3D scene kit (v3.22.0). Every page scene is built from the same parts:
    .sc   the frame (perspective, ground shadow, soft halo; height = --sch)
    .st   the stage (tilts slowly)
    .o    one object: placed with --x / --y, floats on its own (--fd speed, --fl delay)
    .t    inside an object: turns on its own (--rd speed, --ra angle, --rl delay)
-   .bx   a solid box (faces come from tf2.css), .gp a flat glass panel, .wr3 a line with a travelling light
-   Only transform-type properties and opacity move. Scenes pause when off screen (tf2-scenes.js) and show a still picture for reduced motion. */
+   .bx   a solid box (faces come from safful-ui.css), .gp a flat glass panel, .wr3 a line with a travelling light
+   Only transform-type properties and opacity move. Scenes pause when off screen (safful-scenes.js) and show a still picture for reduced motion. */
 .sc { --sch: 136px; --hc: var(--acc); position: relative; height: var(--sch); margin: 14px 0 0; perspective: 700px; -webkit-perspective: 700px; pointer-events: none; contain: layout paint; }
 .sc::before { content: ""; position: absolute; inset: 8% 14% 10%; background: radial-gradient(closest-side, rgb(var(--hc) / .15), transparent 74%); }
 .sc::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 150px; height: 16px; margin-left: -75px; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .4), transparent); filter: blur(5px); opacity: .55; }
