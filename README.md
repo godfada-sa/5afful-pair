@@ -113,8 +113,18 @@ internet":
 | code | what it means | what to do |
 |---|---|---|
 | `401` / `403` | WhatsApp refused the link outright | the number already has 4 linked devices, or the attempt was blocked — remove one and retry |
-| `428` / `405` / `503` | the handshake was cut before the code | the host's address is not accepted by WhatsApp — this is what datacenter IPs (Render, Railway, Fly) hit |
+| `405` | WhatsApp rejected the client version | since 1.1.3 this is handled: the version is read from `web.whatsapp.com/sw.js` and retried once. If it still fails, set `PAIR_WA_VERSION=2,3000,<client_revision>` on the host — get the number from `sw.js` (see below) |
+| `428` / `503` | the handshake was cut before the code | the host's address is not accepted by WhatsApp — this is what datacenter IPs (Render, Railway, Fly) hit |
 | no code at all | the socket never opened | the host cannot reach `web.whatsapp.com` at all |
+
+To read the current `client_revision` yourself:
+
+```bash
+curl -s https://web.whatsapp.com/sw.js | grep -o '"client_revision":[0-9]*'
+```
+
+The connection version is `[2, 3000, <that number>]`. `GET /api/diag` also shows
+the version this host resolved and which source answered.
 
 The same build links fine from an ordinary connection, so when a host is the
 problem there are two ways out:

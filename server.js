@@ -22,7 +22,7 @@ const { Vault, canonical } = require('./lib/vault');
 const { PairingSite } = require('./lib/pairing');
 const { Batcher } = require('./lib/batch');
 const { renderIndex, FILENAME } = require('./lib/index-template');
-const { whatsappConnector } = require('./lib/connector');
+const { whatsappConnector, whatsappVersion } = require('./lib/connector');
 const VERSION = require('./package.json').version;
 
 const PUBLIC = path.join(__dirname, 'public');
@@ -124,6 +124,13 @@ function probe(host, family, ms = 5000) {
 // is a network or refusal problem, and this says which one in a single request.
 async function diagnose() {
   const out = { version: VERSION, node: process.version, addresses: {}, connects: [], egress: null };
+  try {
+    // the number the socket will announce, and which source answered — a 405 is decided here
+    const wa = await whatsappVersion();
+    out.whatsapp = { version: wa.version.join('.'), source: wa.source, notes: wa.notes };
+  } catch (err) {
+    out.whatsapp = { version: null, error: err.message };
+  }
   for (const [label, family] of [['ipv4', 4], ['ipv6', 6]]) {
     try {
       const found = await dns.promises.lookup('web.whatsapp.com', { family });

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.3 — 405 is a version refusal, and it is now fixed instead of reported
+
+- `code 405: Connection Failure` is WhatsApp rejecting the WhatsApp Web build number the
+  client announces, not a network fault. The socket now resolves that number from
+  `web.whatsapp.com/sw.js` (`client_revision`) on every first attempt, which is the number
+  WhatsApp is currently serving, instead of the library's bundled one (1043857760 in
+  baileys 7.0.0-rc14 — several revisions behind, and refused).
+- A 405 gets one retry with a freshly looked-up version. If the fresh number is refused
+  too, the attempt stops there and says so: the message names the version it sent and
+  points at `PAIR_WA_VERSION=2,3000,<client_revision>` rather than telling the operator to
+  change hosts.
+- `PAIR_WA_VERSION` pins the version explicitly for a host whose egress cannot fetch
+  `sw.js` at all. `GET /api/diag` shows the resolved version and where it came from.
+- `FLOOR_VERSION` moved to `2,3000,1056930458` (the `client_revision` `sw.js` served on
+  2026-12-02) so a fully offline host still announces a build WhatsApp accepts.
+
 ## 1.1.2 — linking says why it failed, and a host that cannot reach WhatsApp can be checked
 
 - A pairing attempt that dies before it ever shows a code now reports WhatsApp's own
