@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.6 — two numbers: both logins reach their own folder, and the IDs stay in the file
+
+- FIXED a two-device file started only the first number. The downloaded
+  `index.js` wrote the main login and stopped reading: the second line of
+  `SAFFUL_CREDS` was ignored, and 1.1.5 had also stopped writing the IDs to
+  `session_id.txt`. That file is how the bot learns a second number exists
+  (`core/autoaccounts.js` needs a second ID there to create the account), so the
+  second device had neither a login nor an account and never came up.
+- The file now writes every login: device 1 to `session/creds.json`, a second
+  number to `accounts/device-2/session/creds.json` — the folder the bot keeps
+  that device's session and data in — and it logs each one by number.
+- Every ID goes to `session_id.txt` again, and the second line is written as
+  `device-2=5AFFUL-…` so the account the bot creates is the same folder the login
+  went into (a bare second ID would have been called `account2`).
+- A written login also marks its ID used in `data/session-id.json`, the same file
+  `core/sessionid.js` reads. Without that, putting the ID back in the file would
+  send every start to this site for a login the panel already has — the 404 loop
+  1.1.5 was fixing, in reverse.
+- An existing `session/creds.json` (or `accounts/device-2/...`) is still never
+  overwritten: a panel that is already linked keeps its login, and a restart
+  changes nothing.
+
 ## 1.1.5 — the downloaded file carries the login, so a panel starts without this site
 
 - `GET /api/bundle/{batch}/index.js` now embeds the logins themselves (base64

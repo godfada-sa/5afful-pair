@@ -43,7 +43,9 @@ test('no login means an empty block, and the file is still valid JavaScript', ()
 test('the rendered file links the panel before it installs anything', () => {
   const out = renderIndex({ ids: [A], creds: [{ me: { id: '111@s.whatsapp.net' } }] });
   assert.match(out, /const linked = portCreds\(\);/);
-  assert.match(out, /if \(!linked\) portSessionIds\(\);/);
+  // the IDs always go to session_id.txt: the bot reads it to find a second number
+  assert.match(out, /\n {2}portSessionIds\(\);\n/);
+  assert.match(out, /if \(linked\) log\('linked from the file/);
 });
 
 test('one ID goes into the SESSION_IDS block, with the one comment for device 2', () => {
@@ -67,7 +69,7 @@ test('the top of the file is code, not a wall of comments', () => {
 
 test('two IDs go in on two lines, in the order they were paired', () => {
   const out = renderIndex({ ids: [A, B] });
-  assert.match(out, /const SESSION_IDS = `\n {2}5AFFUL-K7M2-9QXA-4BNP\n {2}5AFFUL-AB2C-DE3F-GH4J\n`;/);
+  assert.match(out, /const SESSION_IDS = `\n {2}5AFFUL-K7M2-9QXA-4BNP\n {2}device-2=5AFFUL-AB2C-DE3F-GH4J\n`;/);
 });
 
 test('the generated file is valid JavaScript', () => {

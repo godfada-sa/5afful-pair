@@ -92,11 +92,13 @@ The two blocks do different jobs:
   host, a blocked outbound, a cold free tier — still comes up linked. An existing
   `session/creds.json` is never overwritten, and a second run of the same file
   says the panel is already linked.
-- `SESSION_IDS` is the fallback. It is only written to `session_id.txt` when
-  there is no login to write, because a session ID is single-use: once the panel
-  is linked, writing the ID down just makes the bot ask the site for a login it
-  already has, which is the "the pairing site does not know this session ID"
-  message a dead host produces on every start.
+- `SESSION_IDS` is the fallback, and the account list. Every ID is written to
+  `session_id.txt`: that file is how the bot learns there is a second number and
+  gives it its own account. Writing a spent ID back into it is harmless, because
+  the login in the same file marks that ID used (`data/session-id.json`), so
+  nothing goes to this site for it on a later start. The second line is written
+  with its account name in front (`device-2=…`), so the account the bot creates is
+  the same folder the second login was written into.
 
 The file therefore carries a live WhatsApp login. Keep it to the panel it was
 made for: do not paste it into a public repo, a gist or a support thread, and do
