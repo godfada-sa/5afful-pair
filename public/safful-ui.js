@@ -88,6 +88,8 @@
     var maint = st && st.maintenance && st.maintenance.on;
     setStatus(maint ? 'paused' : 'ok', maint ? 'Paused for maintenance' : 'Server online');
     var mins = health.sessionMinutes ? ' Session IDs last ' + health.sessionMinutes + ' minutes.' : '';
+    var hint = document.getElementById('ttlhint');
+    if (hint && health.sessionMinutes) hint.textContent = String(health.sessionMinutes);
     pairLive(maint ? 'paused' : 'ok', maint ? 'Pairing is paused for maintenance.' : 'Pairing is available.' + mins);
     if (maint) notice('maint', String(st.maintenance.message || ''), 'm', false);
     var a = st && st.announcement;

@@ -45,10 +45,23 @@ The numbers are paired **sequentially**: slot 0 starts immediately, slot 1
 starts the moment slot 0 links. One person, one phone at a time — a pairing code
 that sits unused for four minutes is a code that expires.
 
-The session IDs are issued **at the end**, together, so both start a full five
-minutes at the same moment. Each slot's ID is *refreshed* rather than re-minted
+The session IDs are issued **at the end**, together, so both start a full TTL at
+the same moment. Each slot's ID is *refreshed* rather than re-minted
 (`Vault.refresh`), so the ID that was messaged to the person on WhatsApp is the
 same one the bundle carries.
+
+### How long a session ID lives
+
+Five minutes by default. Set `SESSION_TTL_MINUTES` in the host's environment to
+change it — `10` is the usual choice when the phone is slow or the bot needs a
+restart in between. The site reads the value from one place: `/health` reports it,
+the page's expiry hint and the WhatsApp copy use it, and the vault wipes the creds
+when it runs out. Anything from `1` to `120` is accepted; anything else falls back
+to `5`.
+
+A longer window means the creds sit in memory, and stay fetchable by anyone who
+has the ID, for that much longer. It does not make an ID reusable by two bots:
+the bot marks the ID it used and refuses it afterwards.
 
 A failed number is retried alone (`/retry`), and the number that already linked
 keeps its login.

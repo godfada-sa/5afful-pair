@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.4 — the session ID lifetime is a setting, not a constant
+
+- `SESSION_TTL_MINUTES` sets how long a session ID stays readable (default `5`,
+  accepted range `1`–`120`). Ten is the usual choice when the phone is slow or the
+  bot has to restart in between. Nothing else has to change.
+- One number drives everything: `/health` reports `sessionMinutes`, the page's
+  expiry hint and the WhatsApp copy of the ID read the same value, and the vault
+  wipes the creds when it runs out. The hint in the page is no longer the literal
+  text "5 minutes".
+- The downloaded `index.js` header no longer promises a specific number of minutes.
+
 ## 1.1.3 — 405 is a version refusal, and it is now fixed instead of reported
 
 - `code 405: Connection Failure` is WhatsApp rejecting the WhatsApp Web build number the

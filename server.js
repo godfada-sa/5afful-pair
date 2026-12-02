@@ -6,7 +6,7 @@
 //   POST /api/batch/<batch>/retry -> start the number that failed again (the linked ones are kept)
 //   GET  /api/bundle/<batch>/index.js -> the installable index.js with the session IDs inside it
 //   POST /api/cancel/<job|batch> -> { ok: true }
-//   GET  /api/session/<ID>       -> the creds object itself, repeatedly, for 5 minutes
+//   GET  /api/session/<ID>       -> the creds object itself, repeatedly, for SESSION_TTL_MINUTES (5 by default)
 //   GET  /healthz                -> { ok: true }   (cheap, for uptime pings)
 //
 // The bot only calls /api/session/<ID>, from Node (server-to-server), so that
@@ -160,8 +160,17 @@ async function diagnose() {
   return out;
 }
 
-function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs = 5 * 60 * 1000 } = {}) {
-  const vault = new Vault({ ttlMs: sessionTtlMs });
+// How long a session ID stays readable. 5 minutes is the default; a slow phone or a
+// restart in between is the usual reason to raise it. SESSION_TTL_MINUTES=10 in the
+// host's environment is enough — nothing else has to change.
+function sessionTtlMs() {
+  const minutes = Number(process.env.SESSION_TTL_MINUTES);
+  const safe = Number.isFinite(minutes) && minutes >= 1 && minutes <= 120 ? Math.round(minutes) : 5;
+  return safe * 60 * 1000;
+}
+
+function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs() } = {}) {
+  const vault = new Vault({ ttlMs });
   const site = new PairingSite({ vault, connector, log });
   const batcher = new Batcher({ site, vault, log });
   const pairHits = new Map();

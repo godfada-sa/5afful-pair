@@ -110,7 +110,7 @@ function sessionFileHeader() {
     '# One session ID per line. The first line is the main bot.',
     '# A second number: write a name first, e.g.  shop=5AFFUL-XXXX-XXXX-XXXX',
     '# (without a name the bot calls it account2).',
-    `# Get the IDs at ${PAIR_SITE} - they expire after 5 minutes.`,
+    `# Get the IDs at ${PAIR_SITE} - they expire after a few minutes.`,
     '',
   ].join('\n');
 }
