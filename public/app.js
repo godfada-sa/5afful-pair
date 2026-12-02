@@ -487,7 +487,11 @@
     $('retry-text').textContent = qr ? 'Try again – new QR code' : 'Try again – new code';
     $('retry').classList.add('main'); $('retry').hidden = false; $('retry').disabled = false;
     setText($('err2'), msg || '');
-    islandSet('bad', 'Linking failed'); $('connect').classList.remove('ldb'); $('connect').classList.add('ldx');
+    // say why in the island itself: "Linking failed" on its own told the person nothing
+    var label = String(msg || '').split(/[.(]/)[0].trim();
+    if (!label) label = qr ? 'QR failed' : 'Code failed';
+    islandSet('bad', label.length > 42 ? label.slice(0, 41) + '...' : label);
+    $('connect').classList.remove('ldb'); $('connect').classList.add('ldx');
   }
   // "Try again": drop the old attempt and ask for a new code / QR right here (same number, same screen).
   // With two numbers it only starts the number that failed again: the one already linked keeps its login.
