@@ -125,8 +125,12 @@ function probe(host, family, ms = 5000) {
 async function diagnose() {
   const out = { version: VERSION, node: process.version, addresses: {}, connects: [], egress: null };
   try {
-    // the number the socket will announce, and which source answered — a 405 is decided here
-    const wa = await whatsappVersion();
+    // the number the socket will announce, and which source answered — a 405 is decided here.
+    // capped, because a host with no outbound fetch would otherwise sit through three lookups
+    const wa = await Promise.race([
+      whatsappVersion(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('version lookup timed out')), 12000)),
+    ]);
     out.whatsapp = { version: wa.version.join('.'), source: wa.source, notes: wa.notes };
   } catch (err) {
     out.whatsapp = { version: null, error: err.message };
