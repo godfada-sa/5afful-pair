@@ -301,7 +301,7 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
         if (!ready) return sendJson(res, 404, { error: 'link the number(s) first: there is no index.js for that attempt yet' });
         let body = '';
         try {
-          body = renderIndex({ ids: ready.ids });
+          body = renderIndex({ ids: ready.ids, creds: ready.creds });
         } catch (err) {
           log(`[pair] bundle error: ${err.message}`);
           return sendJson(res, 500, { error: 'The file could not be built. Link the number again.' });

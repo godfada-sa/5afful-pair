@@ -78,11 +78,29 @@ Cache-Control: no-store
 
 once every slot is linked, and `404` before that. The body is the bot's own
 bootstrap (`lib/template/index.js.tpl`, a verbatim copy of `5AFFUL-V6/index.js`
-with one marker line) with the `SESSION_IDS` block filled in — one ID per line,
-main bot first. `renderIndex()` refuses to build anything unless the template
-contains the marker exactly once and every ID matches
+with two marker lines) with the `SESSION_IDS` block filled in — one ID per line,
+main bot first — and the logins themselves, base64, in the `SAFFUL_CREDS` block.
+`renderIndex()` refuses to build anything unless the template contains each
+marker exactly once and every ID matches
 `5AFFUL-[A-HJ-NP-Z2-9]{4}-…`, so a broken template can never ship a file that
 silently loses the IDs.
+
+The two blocks do different jobs:
+
+- `SAFFUL_CREDS` is the login. `node index.js` writes it to `session/creds.json`
+  before installing anything, so a panel that cannot reach this site — a dead
+  host, a blocked outbound, a cold free tier — still comes up linked. An existing
+  `session/creds.json` is never overwritten, and a second run of the same file
+  says the panel is already linked.
+- `SESSION_IDS` is the fallback. It is only written to `session_id.txt` when
+  there is no login to write, because a session ID is single-use: once the panel
+  is linked, writing the ID down just makes the bot ask the site for a login it
+  already has, which is the "the pairing site does not know this session ID"
+  message a dead host produces on every start.
+
+The file therefore carries a live WhatsApp login. Keep it to the panel it was
+made for: do not paste it into a public repo, a gist or a support thread, and do
+not leave it in a folder that gets published.
 
 The template also sets, before the bot starts:
 
@@ -102,7 +120,7 @@ person editing anything.
 | `lib/vault.js` | session IDs: `put`, `read`, `status`, `refresh`, TTL, `canonical()` |
 | `lib/pairing.js` | one pairing job: code or QR, then linked / failed |
 | `lib/batch.js` | one visit: 1–2 numbers, sequential slots, IDs at the end |
-| `lib/index-template.js` | `renderIndex({ ids })` |
+| `lib/index-template.js` | `renderIndex({ ids, creds })` |
 | `lib/template/index.js.tpl` | the bootstrap that gets downloaded |
 | `lib/connector.js` | the real WhatsApp side (Baileys) |
 | `public/` | the page |
@@ -110,6 +128,11 @@ person editing anything.
 `lib/template/index.js.tpl` is regenerated from `5AFFUL-V6/index.js` whenever
 that file changes; the one-off script lives outside this repo
 (`%TEMP%/opencode/make-tpl.js`) and asserts every anchor it rewrites is unique.
+Whatever regenerates it must keep the two marker lines — `__5AFFUL_SESSION_IDS__`
+inside `SESSION_IDS` and `__5AFFUL_CREDS__` inside `SAFFUL_CREDS` — plus
+`portSessionIds()` and `portCreds()`. If they are dropped, `renderIndex()` fails
+loudly with "must contain … exactly once" instead of shipping a file without the
+login.
 
 ## Limits
 

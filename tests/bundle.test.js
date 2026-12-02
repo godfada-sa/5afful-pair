@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const vm = require('node:vm');
-const { renderIndex, template, MARKER } = require('../lib/index-template');
+const { renderIndex, template, MARKER, CREDS_MARKER } = require('../lib/index-template');
 
 const A = '5AFFUL-K7M2-9QXA-4BNP';
 const B = '5AFFUL-AB2C-DE3F-GH4J';
@@ -17,6 +17,33 @@ test('the template has the marker exactly once', () => {
   const text = template();
   assert.strictEqual(text.split(MARKER).length - 1, 1);
   assert.match(text, /const SESSION_IDS = `\n__5AFFUL_SESSION_IDS__\n`;/);
+  assert.strictEqual(text.split(CREDS_MARKER).length - 1, 1);
+});
+
+test('the login goes into the file as base64, one line per device, same order', () => {
+  const one = { me: { id: '111@s.whatsapp.net' }, registered: true };
+  const two = { me: { id: '222@s.whatsapp.net' }, registered: true };
+  const out = renderIndex({ ids: [A, B], creds: [one, two] });
+  assert.ok(!out.includes(CREDS_MARKER));
+
+  const block = /const SAFFUL_CREDS = `\n([^`]*)`;/.exec(out);
+  assert.ok(block, 'the creds block is in the file');
+  const lines = block[1].split('\n').filter(Boolean);
+  assert.strictEqual(lines.length, 2);
+  assert.deepStrictEqual(JSON.parse(Buffer.from(lines[0], 'base64').toString('utf8')), one);
+  assert.deepStrictEqual(JSON.parse(Buffer.from(lines[1], 'base64').toString('utf8')), two);
+});
+
+test('no login means an empty block, and the file is still valid JavaScript', () => {
+  const out = renderIndex({ ids: [A] });
+  assert.match(out, /const SAFFUL_CREDS = `\n`;/);
+  assert.doesNotThrow(() => script(out));
+});
+
+test('the rendered file links the panel before it installs anything', () => {
+  const out = renderIndex({ ids: [A], creds: [{ me: { id: '111@s.whatsapp.net' } }] });
+  assert.match(out, /const linked = portCreds\(\);/);
+  assert.match(out, /if \(!linked\) portSessionIds\(\);/);
 });
 
 test('one ID goes into the SESSION_IDS block, with the one comment for device 2', () => {

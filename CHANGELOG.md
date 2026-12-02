@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.5 — the downloaded file carries the login, so a panel starts without this site
+
+- `GET /api/bundle/{batch}/index.js` now embeds the logins themselves (base64
+  JSON, one line per device) in a `SAFFUL_CREDS` block next to `SESSION_IDS`.
+  `node index.js` writes `session/creds.json` from it before it installs or
+  starts anything, so a panel that cannot reach this site still comes up linked.
+  The reason is concrete: the host the panel pointed at answered `404`, the ID in
+  the file was already spent, and the bot printed "the pairing site does not know
+  this session ID" on a login that had worked minutes earlier.
+- The ID is only written to `session_id.txt` when there is no login to write.
+  A session ID is single-use, so writing it down after the panel is linked only
+  buys one more round trip to the site on every start. A file with a login now
+  starts fully offline.
+- An existing `session/creds.json` is never overwritten; a second run of the same
+  file logs that the panel is already linked and leaves it alone.
+- `lib/vault.js` grew `peek(id)`: the bundle needs the creds without counting a
+  download the page would then report to the user.
+- The README says plainly that the downloaded file now contains a live login and
+  must stay with the panel it was made for.
+
 ## 1.1.4 — the session ID lifetime is a setting, not a constant
 
 - `SESSION_TTL_MINUTES` sets how long a session ID stays readable (default `5`,

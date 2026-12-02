@@ -61,6 +61,15 @@ async function waitLinked(base, id) {
   throw new Error('the pairing job never finished');
 }
 
+async function waitBatch(base, id) {
+  for (let i = 0; i < 200; i += 1) {
+    const batch = await (await fetch(`${base}/api/batch/${id}`)).json();
+    if (batch.state === 'ready' || batch.state === 'failed') return batch;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error('the batch never finished');
+}
+
 test('a pairing code job turns into a session ID the bot can download', async () => {
   const site = await start(linkedConnector(CREDS_A));
   try {
@@ -209,6 +218,38 @@ test('job control, validation and the pairing page', async () => {
     const logo = await fetch(`${site.base}/logo-f.png`);
     assert.strictEqual(logo.status, 200);
     assert.strictEqual(logo.headers.get('content-type'), 'image/png');
+  } finally {
+    await site.close();
+  }
+});
+
+test('the downloaded index.js carries the login, not just the ID', async () => {
+  const site = await start(linkedConnector(CREDS_A));
+  try {
+    const created = await pair(site.base, { method: 'code', number: '27821234567' });
+    const batch = await waitBatch(site.base, created.body.batch);
+    assert.strictEqual(batch.state, 'ready');
+
+    const res = await fetch(`${site.base}/api/bundle/${created.body.batch}/index.js`);
+    assert.strictEqual(res.status, 200);
+    assert.match(res.headers.get('content-disposition'), /attachment; filename="index\.js"/);
+    const text = await res.text();
+
+    // nothing left to fill in
+    assert.ok(!text.includes('__5AFFUL_SESSION_IDS__'));
+    assert.ok(!text.includes('__5AFFUL_CREDS__'));
+
+    // the ID is in the file
+    assert.ok(text.includes(batch.sessionIds[0]));
+
+    // and so is the login: it decodes back to exactly what the phone handed over
+    const block = /const SAFFUL_CREDS = `\n([^`]*)`;/.exec(text);
+    assert.ok(block);
+    const login = JSON.parse(Buffer.from(block[1].split('\n').filter(Boolean)[0], 'base64').toString('utf8'));
+    assert.deepStrictEqual(login, CREDS_A);
+
+    // reading the bundle is not a download: the page still reports the ID as unused
+    assert.strictEqual(site.app.vault.status(batch.sessionIds[0]).downloads, 0);
   } finally {
     await site.close();
   }
