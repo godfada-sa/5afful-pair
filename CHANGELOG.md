@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1
+
+- The line about running bots on the pairing page is shorter.
+- A message to bot owners says when no bot online can get it.
+
 ## 1.5.0 — the admin can act
 
 - ADDED on `/admin`, for bots 1.6.0 and later (`lib/control.js`): send the newest version from GitHub

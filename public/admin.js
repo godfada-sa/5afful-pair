@@ -99,7 +99,7 @@
     versions();
     list();
     panels();
-    $('note').textContent = 'A bot counts as online when it was heard from in the last 25 minutes. Only bots on version 1.5.0 or later are seen, and owners can hide their name or switch this off.' +
+    $('note').textContent = 'A bot counts as online when it was heard from in the last 25 minutes. Only bots on version 1.5.0 or later are seen, and a bot that was just linked can take a while to know its name.' +
       (data.now - data.since < 86400000 ? ' The site started at ' + clock(data.since) + ', and the numbers start from there.' : '');
   }
 
@@ -182,7 +182,7 @@
       r.appendChild(el('span', 'ava ' + COLORS[code % COLORS.length] + (b.online ? ' on' : ''), known ? Array.from(b.name || b.username)[0].toUpperCase() : '?'));
       if (fresh(b)) name.appendChild(el('span', 'new', 'New'));
       tx.appendChild(name);
-      tx.appendChild(el('span', 'd', b.name && b.username ? '@' + b.username : known ? (b.username ? 'WhatsApp username' : 'No username set') : 'Not shared'));
+      tx.appendChild(el('span', 'd', b.name && b.username ? '@' + b.username : known ? (b.username ? 'WhatsApp username' : 'No username set') : 'Not known yet'));
       end.appendChild(el('b', '', 'v' + b.version));
       end.appendChild(el('span', 'd', b.online ? 'online ' + ago(data.now - b.first) : ago(data.now - b.last, true) + ' ago'));
       r.appendChild(tx);
@@ -370,7 +370,7 @@
       box.hidden = !m;
       if (!m) return;
       box.querySelector('.said').textContent = m.text;
-      box.querySelector('.foot span').textContent = m.got === undefined ? 'Showing now' : plural(m.got, 'owner') + ' got it';
+      box.querySelector('.foot span').textContent = m.got === undefined ? 'Showing now' : m.got ? plural(m.got, 'owner') + ' got it' : m.reach ? 'On its way, this takes a few minutes' : 'No bot online can get it yet. They need version 1.6.0 or later';
     });
   }
 
@@ -486,7 +486,7 @@
     });
   }
   form('fnews', 'newstext', function (b, done) {
-    sure('Send this to every bot owner?', $('newstext').value.trim(), 'Send').then(function (ok) { if (ok) act(b, { do: 'news.send', text: $('newstext').value }, 'It goes out over the next 10 minutes').then(done); });
+    sure('Send this to every bot owner?', $('newstext').value.trim(), 'Send').then(function (ok) { if (ok) act(b, { do: 'news.send', text: $('newstext').value }, 'It goes out over the next minutes').then(done); });
   });
   form('fsite', 'sitetext', function (b, done) { act(b, { do: 'notice.set', text: $('sitetext').value }, 'It shows on the site now').then(done); });
   form('fpause', 'pname', function (b, done) {
