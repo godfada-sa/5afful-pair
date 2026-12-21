@@ -70,8 +70,13 @@
     <ol class="panel steps">
       <li><span>Send <code>.dashboard</code> to your bot. Use your own prefix if you changed it.</span></li>
       <li><span>The bot answers in your private chat with a link. It works once, for five minutes.</span></li>
-      <li><span>Open the link on this device. You stay signed in for up to 12 hours.</span></li>
+      <li><span>Tap the link, or copy it and paste it below. You stay signed in for up to 12 hours.</span></li>
     </ol>
+    <form id="flink" novalidate>
+      <label class="lbl" for="link">Your dashboard link</label>
+      <input class="field" id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="Paste the link here">
+      <button class="btn p wide" id="golink" type="submit">Sign in</button>
+    </form>
   </div>
   <p class="msg mid">No bot yet? <a href="/pair">Link your number</a></p>
   <p class="msg mid">To sign out everywhere, send <b>.dashboard off</b>. This site does not save your settings, groups or messages.</p>

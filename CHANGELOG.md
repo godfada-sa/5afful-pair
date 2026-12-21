@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 — paste the dashboard link
+
+- ADDED a box under "With a link" on `/dashboard`, for a link that is on another
+  device. It takes the whole link or the bot's whole message.
+- FIXED the reason a link did not work could disappear right after it was shown.
+
 ## 1.3.0 — sign in to the dashboard with a phone number
 
 - ADDED "With my number" on `/dashboard`: type the bot's number, the bot sends its

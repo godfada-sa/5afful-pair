@@ -75,7 +75,7 @@
     $('why').textContent = text || '';
   }
   // ---------------------------------------------------------------- signing in with the number
-  var ticket = '', canNumber = false;
+  var ticket = '', canNumber = false, byLink = location.hash.length > 1;
   function way(name) {
     var n = name === 'number';
     $('pnum').hidden = !n;
@@ -115,10 +115,22 @@
       return api('me').then(signedIn).then(function () { $('fnum').hidden = false; $('fcode').hidden = true; });
     }).catch(function (x) { if (!x || !x.quiet) say(why(x)); }).then(function () { $('enter').disabled = false; });
   });
+  // the link from the bot, pasted: the whole link, the message around it, or only the part after the #
+  $('flink').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var typed = $('link').value.trim(), m = /#([A-Za-z0-9_-]{20,100})(?![A-Za-z0-9_-])/.exec(typed) || /^([A-Za-z0-9_-]{20,100})$/.exec(typed);
+    if (!typed) return say('Paste the link your bot sent you first.');
+    if (!m) return say('That is not a dashboard link. Copy the whole link from your bot\'s message.');
+    say('');
+    $('golink').disabled = true;
+    api('open', { token: m[1] }).then(function () { return api('me'); }).then(signedIn)
+      .then(function () { $('link').value = ''; })
+      .catch(function (x) { if (!x || !x.quiet) say(why(x)); }).then(function () { $('golink').disabled = false; });
+  });
   fetch('/api/dash/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
     canNumber = !!s.number;
     $('ways').hidden = !canNumber;
-    if (canNumber) way('number');
+    if (canNumber && !byLink) way('number'); // somebody who came with a link stays there, and can read why it did not work
   }).catch(function () { /* the link steps are already on the page */ });
 
   function signedIn(me) {
