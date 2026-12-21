@@ -194,6 +194,15 @@ problem there are two ways out:
 
 Both are environment changes — no code change is needed for either.
 
+## The admin page
+
+Set `ADMIN_PASSWORD` on the host to a password of 12 characters or more, then open `/admin`.
+Bots from version 1.5.0 send a signal every 10 minutes: a random number, their version and,
+unless the owner switched it off, the owner's WhatsApp username and profile name. A bot
+counts as online for 25 minutes after its last signal. Nothing is written to disk, so the
+numbers start again when the site restarts. The signal can be faked, so take the numbers
+as a good estimate.
+
 ## Signing in with a phone number
 
 Set `DASH_SECRET` on the host to a random text of 32 characters or more. It signs the

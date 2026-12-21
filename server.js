@@ -10,6 +10,7 @@
 //   GET  /healthz                -> { ok: true }   (cheap, for uptime pings)
 //   GET  /api/store, /store/<id>/<file> -> the plugin store (lib/store.js)
 //   POST /api/bot/*, /api/dash/* -> the dashboard relay (lib/dashboard.js)
+//   POST /api/bot/ping, /api/admin/* -> which bots are online, for the owner of the site (lib/online.js)
 //
 // The bot only calls /api/session/<ID>, from Node (server-to-server), so that
 // handler is a map lookup plus JSON. Pairing work happens before an ID exists.
@@ -29,6 +30,7 @@ const { whatsappConnector, whatsappVersion } = require('./lib/connector');
 const { loadStore } = require('./lib/store');
 const { Dashboard, COOKIE, SESSION_MS } = require('./lib/dashboard');
 const { NumberKeys } = require('./lib/numberkey');
+const { Online, COOKIE: ADMIN_COOKIE, SESSION_MS: ADMIN_MS } = require('./lib/online');
 const VERSION = require('./package.json').version;
 
 const PUBLIC = path.join(__dirname, 'public');
@@ -57,6 +59,9 @@ const SESSION_LIMIT = 20; // session downloads per address per minute (retries i
 const SESSION_WINDOW = 60 * 1000;
 const CODE_LIMIT = 10; // dashboard code requests and tries per person...
 const CODE_WINDOW = 10 * 60 * 1000; // ...in ten minutes
+const PING_LIMIT = 600; // online signals per address in ten minutes (many bots can share one host)
+const LOGIN_LIMIT = 6; // admin passwords per person...
+const LOGIN_LIMIT_ALL = 300; // ...and from everybody together, in ten minutes
 const MAX_JOBS = 40;
 
 function sendJson(res, status, body, extraHeaders = {}) {
@@ -99,7 +104,7 @@ function gzip(name, file, data) {
   return out;
 }
 
-const PAGES = { '/': 'index.html', '/pair': 'index.html', '/store': 'store.html', '/plugins': 'store.html', '/dashboard': 'dashboard.html' };
+const PAGES = { '/': 'index.html', '/pair': 'index.html', '/store': 'store.html', '/plugins': 'store.html', '/dashboard': 'dashboard.html', '/admin': 'admin.html' };
 
 function serveStatic(req, res, pathname) {
   const name = PAGES[pathname.replace(/(.)\/$/, '$1')] || pathname.replace(/^\//, '');
@@ -117,8 +122,8 @@ function serveStatic(req, res, pathname) {
     'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream',
     'Cache-Control': name.endsWith('.html') ? 'no-store' : 'public, max-age=300',
     'X-Content-Type-Options': 'nosniff',
-    // the dashboard must never be shown inside somebody else's page
-    ...(name === 'dashboard.html' ? { 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' } : {}),
+    // the dashboard and the admin page must never be shown inside somebody else's page
+    ...(name === 'dashboard.html' || name === 'admin.html' ? { 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' } : {}),
     ...(packed ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
     'Content-Length': data.length,
   });
@@ -197,13 +202,15 @@ function sessionTtlMs() {
   return safe * 60 * 1000;
 }
 
-function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), keys = new NumberKeys(), dashboard = new Dashboard({ keys }), store = loadStore({ log }) } = {}) {
+function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), keys = new NumberKeys(), dashboard = new Dashboard({ keys }), store = loadStore({ log }), online = new Online() } = {}) {
   const vault = new Vault({ ttlMs });
   const site = new PairingSite({ vault, connector, log, stamp: (creds) => keys.stamp(creds) });
   const batcher = new Batcher({ site, vault, log });
   const pairHits = new Map();
   const sessionHits = new Map();
   const codeHits = new Map();
+  const pingHits = new Map();
+  const loginHits = new Map();
   const diagCache = { at: 0, value: null }; // one probe per 30s is plenty
 
   function limited(map, address, limit, windowMs) {
@@ -232,8 +239,10 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
       else sessionHits.delete(key);
     }
     for (const [key, list] of codeHits) if (now - list[list.length - 1] >= CODE_WINDOW) codeHits.delete(key);
+    for (const map of [pingHits, loginHits]) for (const [key, list] of map) if (now - list[list.length - 1] >= CODE_WINDOW) map.delete(key);
     vault.sweep();
     dashboard.sweep();
+    online.sweep();
   }, 60 * 1000);
   janitor.unref?.();
 
@@ -386,6 +395,32 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
         return res.end(data);
       }
 
+      // ---- which bots are online
+      const admin = pathname.match(/^\/api\/(bot\/ping|admin\/(?:login|logout|bots))$/);
+      if (admin) {
+        const route = admin[1];
+        const from = req.headers['cf-connecting-ip'] || address; // the host's proxy tells who is asking
+        if (route === 'admin/bots') return req.method === 'GET' ? sendJson(res, 200, online.view(req)) : sendJson(res, 405, { error: 'not allowed' });
+        if (req.method !== 'POST') return sendJson(res, 405, { error: 'not allowed' });
+        if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'Send a JSON body.' });
+        let body = null;
+        try {
+          body = JSON.parse((await readBody(req, 2048)) || '{}');
+        } catch (err) {
+          return sendJson(res, err.status || 400, { error: 'Send a JSON body.' });
+        }
+        if (!body || typeof body !== 'object') body = {};
+        if (route === 'bot/ping') {
+          if (limited(pingHits, from, PING_LIMIT, CODE_WINDOW)) return sendJson(res, 429, { error: 'too many' });
+          return sendJson(res, 200, online.ping(body));
+        }
+        const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+        const cookie = (value, age) => ({ 'Set-Cookie': `${ADMIN_COOKIE}=${value}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}` });
+        if (route === 'admin/logout') return sendJson(res, 200, online.logout(req), cookie('', 0));
+        if (limited(loginHits, from, LOGIN_LIMIT, CODE_WINDOW) || limited(loginHits, 'everybody', LOGIN_LIMIT_ALL, CODE_WINDOW)) return sendJson(res, 429, { error: 'Too many tries. Wait ten minutes.' });
+        return sendJson(res, 200, { ok: true }, cookie(online.login(body.password), ADMIN_MS / 1000));
+      }
+
       // ---- dashboard relay
       const relay = pathname.match(/^\/api\/(bot|dash)\/(link|sync|unlink|open|me|run|logout|status|code|verify)$/);
       if (relay) {
@@ -444,7 +479,7 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
     dashboard.stop();
     site.stop();
   });
-  return { server, site, vault, batcher, dashboard, store };
+  return { server, site, vault, batcher, dashboard, store, online };
 }
 
 // exposed for the brief's acceptance check: unknown/malformed IDs are 404, not 400

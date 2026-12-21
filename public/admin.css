@@ -1,0 +1,66 @@
+/* The admin page: a wide 3D hero with the number on it, a day chart, versions and the list. Uses safful-ui.css and safful-app.css. */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.hero .scene3d.orbit { height: 430px; max-width: none; cursor: grab; }
+.hero .scene3d.orbit.held { cursor: grabbing; }
+.hero .over { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-top: 22px; pointer-events: none; }
+.hero .over .btn { pointer-events: auto; width: auto; height: 38px; font-size: 14px; background: rgb(var(--bgc) / .55); border-color: var(--line2); }
+.hero h1, .hero h1 b, .hero h1 span { font-family: var(--sans); font-style: normal; }
+.hero h1 { margin: 6px 0 0; font-weight: 600; letter-spacing: -.04em; color: var(--t); display: flex; align-items: baseline; gap: 10px; }
+.hero h1 b { font-size: 64px; line-height: 1; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hero h1 span { font-size: 18px; letter-spacing: -.01em; color: var(--b); font-weight: 500; }
+.hero .sub { color: var(--m); font-size: 14px; margin-top: 6px; }
+.hero:has(.scene3d.off) .over { position: static; padding-bottom: 22px; }
+.hero:has(.scene3d.off) .over .btn { background: transparent; }
+
+.body { padding-top: 22px; }
+.cols { display: grid; gap: 14px; }
+.box { padding: 18px; }
+.boxh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.boxh h2 { font-size: 16px; }
+.boxh p { color: var(--m); font-size: 13px; }
+.chart { position: relative; height: 168px; margin-top: 14px; }
+.chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.chart .g { stroke: var(--line); }
+.chart .a { fill: rgb(var(--acc) / .14); }
+.chart .l { fill: none; stroke: rgb(var(--acc)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart text { fill: var(--m); font: 11px var(--sans); }
+.chart .c { stroke: var(--line2); }
+.chart .p { fill: rgb(var(--acc)); stroke: var(--s1); stroke-width: 2; }
+.chart .tip { position: absolute; top: 0; padding: 5px 9px; border-radius: 9px; border: 1px solid var(--line2); background: var(--s3); color: var(--t); font-size: 12px; white-space: nowrap; pointer-events: none; }
+.vers { margin-top: 14px; display: grid; gap: 12px; }
+.vers li { display: grid; grid-template-columns: 58px 1fr 40px; align-items: center; gap: 10px; font-size: 14px; color: var(--t); font-variant-numeric: tabular-nums; }
+.vers progress { appearance: none; -webkit-appearance: none; width: 100%; height: 8px; border: 0; border-radius: 99px; background: var(--s3); overflow: hidden; }
+.vers progress::-webkit-progress-bar { background: var(--s3); }
+.vers progress::-webkit-progress-value { background: rgb(var(--acc)); border-radius: 99px; }
+.vers progress::-moz-progress-bar { background: rgb(var(--acc)); border-radius: 99px; }
+.vers span:last-child { text-align: right; color: var(--m); }
+
+.lhead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.lhead .seg { margin: 0; }
+.lhead .seg span { color: var(--m); margin-left: 3px; font-variant-numeric: tabular-nums; }
+.list .row { width: 100%; text-align: left; background: transparent; border: 0; border-radius: 0; color: inherit; font: inherit; }
+.list .row + .row { border-top: 1px solid var(--line); }
+.list button.row { cursor: pointer; }
+.list .row[aria-pressed="true"] { background: rgb(var(--acc) / .1); }
+.ava { position: relative; flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-weight: 600; font-size: 15px; color: rgb(var(--c)); background: rgb(var(--c) / .14); border: 1px solid rgb(var(--c) / .3); }
+.ava.on::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 11px; height: 11px; border-radius: 50%; background: rgb(var(--ok)); border: 2px solid var(--s1); }
+.list .end { flex: none; text-align: right; font-size: 13px; color: var(--m); font-variant-numeric: tabular-nums; }
+.list .end b { font-size: 13px; font-weight: 500; }
+.list .new { display: inline-block; margin-left: 7px; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; color: rgb(var(--cyan)); background: rgb(var(--cyan) / .12); vertical-align: 1px; }
+.note { padding-left: 0; padding-right: 0; font-size: 13px; }
+@media (min-width: 860px) {
+  .hero .scene3d.orbit { height: 520px; }
+  .hero h1 b { font-size: 88px; }
+  .cols { grid-template-columns: 1.7fr 1fr; }
+}
+@media (max-width: 560px) {
+  .hero .scene3d.orbit { height: 440px; padding-top: 0; }
+  .lhead .seg { width: 100%; }
+}
+.vers li.none { display: block; color: var(--m); }
+.hero .count { text-align: left; }
+.hero .count .live { display: flex; justify-content: flex-start; margin: 0; }
+.hero .count .sub { margin-left: 0; margin-right: 0; }
+.chart.none { height: auto; margin-top: 0; }
+.chart.none .msg { padding: 10px 0 0; }
+.list .tx b, .list .tx .d { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

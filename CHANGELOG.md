@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 — the admin page
+
+- ADDED `/admin`: which bots are online, with the owner's WhatsApp name, version and
+  how long, a chart of the last 24 hours, search, and a 3D scene with one light for
+  every bot. It needs `ADMIN_PASSWORD` (12 characters or more) on the host; without it
+  the page is switched off and nothing is kept.
+- ADDED `POST /api/bot/ping`, sent by bots 1.5.0 and later (`lib/online.js`). Everything
+  is in memory: a restart starts empty, and a silent bot is forgotten after a day.
+- The pairing page says what a running bot tells this site, and how to stop it.
+
 ## 1.3.3 — codes after a restart
 
 - FIXED: a site that was shutting down told waiting bots not to listen, so their

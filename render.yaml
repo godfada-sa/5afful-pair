@@ -15,3 +15,6 @@ services:
       # signs the number keys, for "sign in with my number" on the dashboard. Never change it: the bots would have to be linked again
       - key: DASH_SECRET
         generateValue: true
+      # the password of the admin page (/admin), at least 12 characters. Without it the page is switched off
+      - key: ADMIN_PASSWORD
+        sync: false

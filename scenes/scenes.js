@@ -1,10 +1,10 @@
-// The 3D objects on the site. <div class="scene3d" data-scene="pair|store|dash|auth"></div> becomes a WebGL scene.
+// The 3D objects on the site. <div class="scene3d" data-scene="pair|store|dash|auth|orbit"></div> becomes a WebGL scene.
 //   - drawn only while it is on screen and the tab is visible
 //   - one still picture when the visitor asked for less motion
 //   - follows the light / dark switch
 //   - without WebGL the element collapses and the page looks as it did without a scene
 import {
-  AdditiveBlending, CanvasTexture, CatmullRomCurve3, DirectionalLight, ExtrudeGeometry, Group, Matrix4, Mesh, MeshBasicMaterial,
+  AdditiveBlending, CanvasTexture, Color, InstancedMesh, BufferGeometry, BufferAttribute, LineSegments, LineBasicMaterial, IcosahedronGeometry, CatmullRomCurve3, DirectionalLight, ExtrudeGeometry, Group, Matrix4, Mesh, MeshBasicMaterial,
   MeshPhysicalMaterial, NormalBlending, PerspectiveCamera, PMREMGenerator, PointLight, Quaternion, Scene, Shape, SphereGeometry, Sprite,
   SpriteMaterial, TorusGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer, NeutralToneMapping,
 } from 'three';
@@ -361,7 +361,205 @@ function authScene(root, m) {
   };
 }
 
-const SCENES = { pair: pairScene, store: storeScene, dash: dashScene, auth: authScene };
+// ---------------------------------------------------------------- the admin page: every light is a bot that is online, on its way around the mark
+// The page sends window 'safful-bots' events: { bots: [{ key, label, fresh }], pick: key }. Without bots only the empty tracks are drawn.
+const SHELLS = [{ r: 2.15, tilt: [1.2, 0.35], speed: 0.16 }, { r: 2.95, tilt: [1.38, -0.42], speed: -0.11 }, { r: 3.75, tilt: [1.28, 0.12], speed: 0.075 }, { r: 4.5, tilt: [1.44, -0.16], speed: -0.055 }];
+const MOST = 400; // more bots than this are still counted on the page
+const hash = (t) => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+function nameTag(text) {
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  const font = '600 34px ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+  g.font = font;
+  const w = Math.min(420, Math.ceil(g.measureText(text).width));
+  c.width = w + 44;
+  c.height = 60;
+  g.font = font;
+  g.fillStyle = 'rgba(13,13,18,.86)';
+  g.strokeStyle = 'rgba(183,171,255,.55)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(1, 1, c.width - 2, c.height - 2, 29);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#f4f4f6';
+  g.textBaseline = 'middle';
+  g.fillText(text, 22, 31, w);
+  const map = new CanvasTexture(c);
+  const s = new Sprite(new SpriteMaterial({ map, transparent: true, opacity: 0, depthWrite: false, depthTest: false }));
+  s.userData.tag = true;
+  s.scale.set((c.width / 60) * 0.34, 0.34, 1);
+  s.renderOrder = 5;
+  return s;
+}
+function orbitScene(root, m) {
+  const world = new Group();
+  root.add(world);
+  const halo = glow(VIOLET, 7, 0.6);
+  world.add(halo);
+  const core = new Group();
+  const mark = logo(1.75, 0.34, m.violet);
+  core.add(mark);
+  world.add(core);
+  const shell = new Mesh(new IcosahedronGeometry(1.42, 2), new MeshBasicMaterial({ color: LILAC, wireframe: true, transparent: true, opacity: 0.13 }));
+  world.add(shell);
+
+  const tracks = SHELLS.map((s) => {
+    const g = new Group();
+    g.rotation.set(s.tilt[0], s.tilt[1], 0);
+    g.add(new Mesh(new TorusGeometry(s.r, 0.009, 6, 160), new MeshBasicMaterial({ color: VIOLET, transparent: true, opacity: 0.34 })));
+    world.add(g);
+    g.updateMatrix();
+    return g;
+  });
+  const dots = new InstancedMesh(new SphereGeometry(0.085, 18, 12), new MeshBasicMaterial({ color: 0xffffff }), MOST);
+  dots.count = 0;
+  dots.frustumCulled = false;
+  world.add(dots);
+  // a fine line from the core to the bots that just came online
+  const beamGeo = new BufferGeometry();
+  const beamPos = new Float32Array(12 * 6);
+  beamGeo.setAttribute('position', new BufferAttribute(beamPos, 3));
+  const beams = new LineSegments(beamGeo, new LineBasicMaterial({ color: CYAN, transparent: true, opacity: 0.4 }));
+  beams.frustumCulled = false;
+  world.add(beams);
+  const lights = Array.from({ length: 24 }, () => { const s = glow(LILAC, 0.62, 0.8); s.visible = false; world.add(s); return s; });
+
+  let bots = [];
+  let pick = '';
+  let clock = 0;
+  const tags = new Map(); // key -> sprite
+  const at = new Vector3();
+  const mat4 = new Matrix4();
+  const place = (b, t) => {
+    const s = SHELLS[b.shell];
+    const a = b.angle + t * s.speed;
+    const r = s.r + b.off;
+    return at.set(Math.cos(a) * r, Math.sin(a) * r, b.lift).applyMatrix4(tracks[b.shell].matrix);
+  };
+  const take = (list) => {
+    const old = new Map(bots.map((b) => [b.key, b]));
+    bots = list.slice(0, MOST).map((b, i) => {
+      const h = hash(b.key);
+      const was = old.get(b.key);
+      // the first ones near the core, the more bots the more tracks
+      const shellNo = was ? was.shell : Math.floor(hash(`${b.key}s`) * Math.min(SHELLS.length, 1 + Math.ceil(list.length / 7)));
+      return { key: b.key, label: b.label, fresh: b.fresh, i, shell: shellNo, angle: h * Math.PI * 2, off: (hash(`${b.key}o`) - 0.5) * 0.24, lift: (hash(`${b.key}l`) - 0.5) * 0.24, born: was ? was.born : clock };
+    });
+    dots.count = bots.length;
+    const white = new Color(0xe9e5ff);
+    const lilac = new Color(LILAC);
+    const cyan = new Color(CYAN);
+    bots.forEach((b, i) => dots.setColorAt(i, b.fresh ? cyan : i % 3 ? lilac : white));
+    if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
+    const named = new Set(bots.filter((b) => b.label).slice(0, 10).map((b) => b.key));
+    for (const b of bots) if (named.has(b.key) && (!tags.has(b.key) || tags.get(b.key).userData.text !== b.label)) {
+      if (tags.has(b.key)) drop(b.key);
+      const s = nameTag(b.label);
+      s.userData.text = b.label;
+      world.add(s);
+      tags.set(b.key, s);
+    }
+    for (const key of [...tags.keys()]) if (!named.has(key) && key !== pick) drop(key);
+  };
+  const drop = (key) => {
+    const s = tags.get(key);
+    world.remove(s);
+    s.material.map.dispose();
+    s.material.dispose();
+    tags.delete(key);
+  };
+  const choose = (key) => {
+    pick = key || '';
+    const b = bots.find((x) => x.key === pick);
+    if (b && b.label && !tags.has(b.key)) {
+      const s = nameTag(b.label);
+      s.userData.text = b.label;
+      world.add(s);
+      tags.set(b.key, s);
+    }
+  };
+
+  // turned with a finger or the mouse; it goes back to turning by itself
+  let spin = 0;
+  let tilt = 0;
+  let push = 0;
+  return {
+    size: [9.4, 5.9],
+    aside: true,
+    interactive(el, redraw) {
+      let from = null;
+      el.style.touchAction = 'pan-y';
+      el.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); el.classList.add('held'); });
+      el.addEventListener('pointermove', (e) => {
+        if (!from) return;
+        push = (e.clientX - from.x) * 0.006;
+        spin += push;
+        tilt = Math.max(-0.7, Math.min(0.7, tilt + (e.clientY - from.y) * 0.004));
+        from = { x: e.clientX, y: e.clientY };
+        redraw();
+      });
+      const end = () => { from = null; el.classList.remove('held'); };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+      window.addEventListener('safful-bots', (e) => {
+        const d = e.detail || {};
+        if (Array.isArray(d.bots)) take(d.bots);
+        if ('pick' in d) choose(d.pick);
+        redraw(true);
+      });
+    },
+    tick(t) {
+      clock = t;
+      push *= 0.94;
+      spin += push * 0.15;
+      world.rotation.set(tilt, spin + Math.sin(t * 0.14) * 0.3, 0);
+      core.rotation.y = -spin + Math.sin(t * 0.5) * 0.45; // the mark keeps looking at you
+      core.position.y = Math.sin(t * 0.9) * 0.05;
+      shell.rotation.set(t * 0.07, t * 0.1, 0);
+      halo.material.opacity = halo.userData.now * (0.82 + Math.sin(t * 1.3) * 0.18);
+      let n = 0;
+      let k = 0;
+      for (const b of bots) {
+        const p = place(b, t);
+        const age = Math.min(1, Math.max(0, (t - b.born) / 1.2));
+        const grow = ease(age);
+        const size = grow * (b.key === pick ? 2.1 : b.fresh ? 1.25 + Math.sin(t * 3 + b.angle) * 0.2 : 0.8 + hash(b.key) * 0.45);
+        p.multiplyScalar(0.25 + 0.75 * grow); // it flies out from the core
+        mat4.makeScale(size, size, size).setPosition(p);
+        dots.setMatrixAt(b.i, mat4);
+        if (k < lights.length && (b.i < 20 || b.key === pick || b.fresh)) {
+          const s = lights[k++];
+          s.visible = true;
+          s.position.copy(p);
+          s.scale.setScalar(b.key === pick ? 1.4 : 0.62 * size);
+          s.material.color.set(b.fresh ? CYAN : LILAC);
+          s.material.opacity = s.userData.now;
+        }
+        if (b.fresh && n < 12) {
+          beamPos.set([0, 0, 0, p.x, p.y, p.z], n * 6);
+          n += 1;
+        }
+        const tag = tags.get(b.key);
+        if (tag) {
+          tag.position.copy(p);
+          tag.position.y += 0.36;
+          // names at the back step aside, and with one picked the others do too
+          const front = at.copy(p).applyEuler(world.rotation).z;
+          const want = pick ? (b.key === pick ? 1 : 0.08) : Math.min(1, Math.max(0, (front + 0.9) / 1.6));
+          tag.material.opacity = want * grow;
+          tag.visible = tag.material.opacity > 0.03;
+        }
+      }
+      for (; k < lights.length; k++) lights[k].visible = false;
+      beamGeo.setDrawRange(0, n * 2);
+      beamGeo.attributes.position.needsUpdate = true;
+      dots.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
+const SCENES = { pair: pairScene, store: storeScene, dash: dashScene, auth: authScene, orbit: orbitScene };
 
 function mount(el) {
   const make = SCENES[el.dataset.scene];
@@ -435,6 +633,11 @@ function mount(el) {
     const tan = Math.tan((camera.fov * Math.PI) / 360);
     camera.position.set(0, view.lift || 0, Math.max(view.size[1] / 2 / tan, view.size[0] / 2 / tan / camera.aspect) + 1.2);
     camera.lookAt(0, 0, 0);
+    // room for the text on the left of a wide page, or above it on a phone
+    if (view.aside) {
+      if (w > 860) camera.setViewOffset(w, h, -Math.min(190, w * 0.11), 0, w, h);
+      else camera.setViewOffset(w, h, 0, -h * 0.13, w, h);
+    }
     camera.updateProjectionMatrix();
     if (!raf) draw();
   };
@@ -444,7 +647,7 @@ function mount(el) {
     renderer.toneMappingExposure = light ? 1.05 : 1;
     scene.environmentIntensity = light ? 0.9 : 0.55;
     scene.traverse((o) => {
-      if (!o.isSprite) return;
+      if (!o.isSprite || o.userData.tag) return;
       // light added to a white page cannot be seen, so there it is painted on instead
       o.material.blending = light ? NormalBlending : AdditiveBlending;
       o.userData.now = o.material.opacity = o.userData.glow * (light ? 0.6 : 1);
@@ -453,6 +656,8 @@ function mount(el) {
     if (!raf) draw();
   };
 
+  // redraw(true): something came in, so a still picture shows it finished
+  if (view.interactive) view.interactive(el, (jump) => { if (raf) return; if (jump) { draw(); time += 1.3; } draw(); });
   theme();
   resize();
   new ResizeObserver(resize).observe(el);
