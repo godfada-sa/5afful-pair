@@ -62,6 +62,17 @@
   </div>
 </section>
 <section class="wrap body">
+  <p class="why" id="trouble" role="alert" hidden></p>
+  <div class="tabs" role="tablist" aria-label="Admin">
+    <button type="button" role="tab" id="t-bots" data-tab="bots" aria-controls="p-bots" aria-selected="true">Bots</button>
+    <button type="button" role="tab" id="t-update" data-tab="update" aria-controls="p-update" aria-selected="false">Update</button>
+    <button type="button" role="tab" id="t-tell" data-tab="tell" aria-controls="p-tell" aria-selected="false">Messages</button>
+    <button type="button" role="tab" id="t-cmds" data-tab="cmds" aria-controls="p-cmds" aria-selected="false">Commands</button>
+    <button type="button" role="tab" id="t-shop" data-tab="shop" aria-controls="p-shop" aria-selected="false">Plugins</button>
+    <button type="button" role="tab" id="t-past" data-tab="past" aria-controls="p-past" aria-selected="false">History</button>
+  </div>
+  <div id="p-bots" role="tabpanel" aria-labelledby="t-bots">
+  <section class="panel box warnbox" id="probs" hidden aria-labelledby="h-prob"><h2 id="h-prob">Needs a look</h2><ul id="problist"></ul></section>
   <div class="cols">
     <section class="panel box" aria-labelledby="h-day">
       <div class="boxh"><h2 id="h-day">Last 24 hours</h2><p id="peak"></p></div>
@@ -76,15 +87,89 @@
     <div class="seg" role="group" aria-label="Which bots">
       <button type="button" data-show="online" aria-pressed="true">Online <span id="c-on"></span></button>
       <button type="button" data-show="gone" aria-pressed="false">Went offline <span id="c-off"></span></button>
+      <button type="button" data-show="blocked" aria-pressed="false">Blocked <span id="c-bl"></span></button>
     </div>
   </div>
   <div class="find mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg><input class="field" id="find" type="search" autocomplete="off" placeholder="Find a name, username or version" aria-label="Find a bot"></div>
   <div class="panel mt list" id="list"></div>
   <p class="msg note" id="note"></p>
+  </div>
+
+  <div id="p-update" role="tabpanel" aria-labelledby="t-update" hidden>
+    <section class="panel box big">
+      <p class="lbl" id="u-lbl"></p>
+      <h2 class="ver" id="u-ver"></h2>
+      <p class="sub" id="u-sub"></p>
+      <div id="u-run" hidden>
+        <div class="meter" id="u-meter" role="img"></div>
+        <ul class="legend" id="u-legend"></ul>
+        <p class="why" id="u-why" hidden></p>
+      </div>
+      <div class="btns wraps" id="u-btns"></div>
+    </section>
+    <ul class="facts">
+      <li>Bots with auto-update on install it from your GitHub and restart, within about 10 minutes.</li>
+      <li>Where the owner switched auto-update off, the owner gets a message and decides.</li>
+      <li>A bot that crashes on it goes back to its old version. If that happens to several, the update stops by itself.</li>
+    </ul>
+  </div>
+
+  <div id="p-tell" role="tabpanel" aria-labelledby="t-tell" hidden>
+    <div class="cols even">
+      <section class="panel box" aria-labelledby="h-news">
+        <h2 id="h-news">Message to bot owners</h2>
+        <p class="sub">Each bot sends it to its owner on WhatsApp, once. It goes out for 3 days.</p>
+        <div class="now" id="newsnow" hidden><p class="said"></p><div class="foot"><span></span><button class="btn q" type="button" id="newsstop">Stop sending</button></div></div>
+        <form id="fnews"><textarea class="field" id="newstext" maxlength="800" rows="4" aria-label="Message to bot owners" placeholder="What is new, in a few words"></textarea>
+        <div class="foot"><span id="newsleft">800 left</span><button class="btn p" type="submit">Send</button></div></form>
+      </section>
+      <section class="panel box" aria-labelledby="h-site">
+        <h2 id="h-site">Notice on the pair site</h2>
+        <p class="sub">A line at the top of every page, until you remove it.</p>
+        <div class="now" id="sitenow" hidden><p class="said"></p><div class="foot"><span></span><button class="btn q" type="button" id="sitestop">Remove</button></div></div>
+        <form id="fsite"><textarea class="field" id="sitetext" maxlength="200" rows="4" aria-label="Notice on the pair site" placeholder="Maintenance tonight from 22:00 to 23:00"></textarea>
+        <div class="foot"><span id="siteleft">200 left</span><button class="btn p" type="submit">Show</button></div></form>
+      </section>
+    </div>
+  </div>
+
+  <div id="p-cmds" role="tabpanel" aria-labelledby="t-cmds" hidden>
+    <div class="cols even">
+      <section class="panel box" aria-labelledby="h-used">
+        <div class="boxh"><h2 id="h-used">Most used</h2><p>Last 7 days</p></div>
+        <ul class="vers used" id="used"></ul>
+      </section>
+      <section class="panel box" aria-labelledby="h-pause">
+        <h2 id="h-pause">Pause a broken command</h2>
+        <p class="sub">Bots answer that it is being fixed, until you switch it on again.</p>
+        <form id="fpause"><label class="lbl" for="pname">Command</label><input class="field" id="pname" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="song">
+        <label class="lbl" for="pwhy">Reason, shown to users</label><input class="field" id="pwhy" maxlength="120" autocomplete="off" placeholder="YouTube changed something">
+        <button class="btn p wide" type="submit">Pause it</button></form>
+        <div class="list" id="paused"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="p-shop" role="tabpanel" aria-labelledby="t-shop" hidden>
+    <div class="panel list" id="shop"></div>
+    <p class="msg note">A hidden plugin leaves the store and cannot be installed. Bots that have it already keep it. Recommended ones come first.</p>
+  </div>
+
+  <div id="p-past" role="tabpanel" aria-labelledby="t-past" hidden>
+    <div class="tiles" id="sums"></div>
+    <section class="panel box mt" aria-labelledby="h-days">
+      <div class="boxh"><h2 id="h-days">Bots per day</h2><p id="daypeak"></p></div>
+      <div class="chart" id="days"></div>
+      <ul class="legend"><li class="k1">New</li><li class="k2">Seen before</li></ul>
+    </section>
+    <p class="msg note" id="kept"></p>
+  </div>
 </section>
 </div>
 </main>
 <footer class="wrap"><p class="copy">5AFFUL uses an unofficial WhatsApp Web connection. Need help? <a href="https://t.me/saf_ful" target="_blank" rel="noopener noreferrer">Ask on Telegram</a></p></footer>
+<dialog class="dlg" id="sure" aria-labelledby="sure-h"><h2 id="sure-h"></h2><p id="sure-p"></p><div class="btns"><button class="btn" type="button" id="sure-no">Cancel</button><button class="btn p" type="button" id="sure-yes"></button></div></dialog>
+<p class="toast" id="toast" role="status" hidden></p>
 <script src="/safful-ui.js"></script>
 <script src="/admin.js"></script>
 <script src="/scene3d.js" defer></script>

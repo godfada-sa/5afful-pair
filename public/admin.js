@@ -98,6 +98,7 @@
     chart();
     versions();
     list();
+    panels();
     $('note').textContent = 'A bot counts as online when it was heard from in the last 25 minutes. Only bots on version 1.5.0 or later are seen, and owners can hide their name or switch this off.' +
       (data.now - data.since < 86400000 ? ' The site started at ' + clock(data.since) + ', and the numbers start from there.' : '');
   }
@@ -163,7 +164,9 @@
     box.onpointerleave = function () { tip.hidden = true; rule.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); };
   }
 
+  var opened = ''; // the bot whose buttons are open
   function list() {
+    if (show === 'blocked') { blocked(); return; }
     var box = $('list'), q = $('find').value.trim().toLowerCase().replace(/^@/, '');
     var on = show === 'online', focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : '';
     var rows = data.bots.filter(function (b) { return b.online === on && (!q || (b.name + ' ' + b.username + ' ' + b.version).toLowerCase().indexOf(q) >= 0); });
@@ -187,19 +190,311 @@
       if (on) {
         r.type = 'button';
         r.dataset.key = b.key;
-        r.setAttribute('aria-pressed', String(b.key === pick));
+        r.setAttribute('aria-expanded', String(b.key === opened));
         r.addEventListener('click', function () {
-          pick = pick === b.key ? '' : b.key;
+          opened = opened === b.key ? '' : b.key;
+          pick = opened;
           scene({ pick: pick });
           list();
-          if (pick && known) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         });
       }
       box.appendChild(r);
+      if (on && opened === b.key) box.appendChild(more(b, known));
       if (focus && b.key === focus) r.focus({ preventScroll: true });
     });
     if (rows.length > 200) box.appendChild(el('p', 'msg center', 'Showing 200 of ' + rows.length + '. Use the search to find the others.'));
   }
+
+  // ---- the admin's controls. Every button goes to /api/admin/do, which answers with the new state of everything.
+  var toastTimer = 0;
+  function toast(text, bad) {
+    var t = $('toast');
+    t.textContent = text;
+    t.className = 'toast' + (bad ? ' bad' : '');
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, bad ? 6000 : 2600);
+  }
+  function act(btn, body, said) {
+    if (btn) btn.disabled = true;
+    return api('do', body).then(function (d) {
+      data = d;
+      draw();
+      toast(said);
+      return true;
+    }, function (e) {
+      if (e.status === 401) signedOut('You were signed out. Sign in again.');
+      else toast(e.text || 'Something went wrong. Try again.', true);
+      return false;
+    }).then(function (ok) { if (btn) btn.disabled = false; return ok; });
+  }
+  function sure(title, text, yes, danger) {
+    var d = $('sure');
+    $('sure-h').textContent = title;
+    $('sure-p').textContent = text;
+    $('sure-yes').textContent = yes;
+    $('sure-yes').className = 'btn ' + (danger ? 'd' : 'p');
+    d.returnValue = '';
+    d.showModal();
+    return new Promise(function (done) { d.addEventListener('close', function () { done(d.returnValue === 'yes'); }, { once: true }); });
+  }
+  $('sure-no').addEventListener('click', function () { $('sure').close(''); });
+  $('sure-yes').addEventListener('click', function () { $('sure').close('yes'); });
+  function btn(cls, text, fn) {
+    var b = el('button', 'btn ' + cls, text);
+    b.type = 'button';
+    b.addEventListener('click', function () { fn(b); });
+    return b;
+  }
+  function row(title, sub, end) {
+    var r = el('div', 'row'), tx = el('span', 'tx');
+    tx.appendChild(el('b', '', title));
+    if (sub) tx.appendChild(el('span', 'd', sub));
+    r.appendChild(tx);
+    if (end) r.appendChild(end);
+    return r;
+  }
+  function newer(a, b) { return a.localeCompare(b, undefined, { numeric: true }) > 0; }
+  function bot(key) { return data.bots.filter(function (b) { return b.key === key; })[0]; }
+  function trouble(b) {
+    var out = [];
+    if (b.fail) out.push(b.fail.why === 'crash' ? 'crashed on ' + b.fail.to + ' and went back' : 'could not install ' + b.fail.to);
+    if (b.starts >= 4) out.push('started ' + b.starts + ' times in the last hour');
+    return out.join(', ');
+  }
+
+  // what opens under a bot in the list
+  function more(b, known) {
+    var d = el('div', 'more'), c = data.control, t = trouble(b), line = el('div', 'btns wraps');
+    if (t) d.appendChild(el('p', 'bad', 'This bot ' + t + '.'));
+    if (known) line.appendChild(btn('', 'Show in 3D', function () { window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }));
+    if (c.latest && newer(c.latest, b.version)) {
+      if (b.fail && b.fail.why === 'crash' && b.fail.to === c.latest) d.appendChild(el('p', '', 'It does not take ' + c.latest + ' again. It gets the next version.'));
+      else if (b.up === 'auto') line.appendChild(btn('', 'Update to ' + c.latest, function (x) { act(x, { do: 'update.one', key: b.key }, 'It updates within about 10 minutes'); }));
+      else d.appendChild(el('p', '', b.up === 'ask' ? 'The owner switched auto-update off, so only they can update it.' : b.up === 'shared' ? 'It runs together with another bot, and updates with that one.' : 'Too old for the update button: its owner has to send .update now once.'));
+    }
+    line.appendChild(btn('d', 'Block', function (x) {
+      sure('Block ' + title(b) + '?', 'It leaves your list and its signals are ignored. The bot itself keeps working. You can take it back under Blocked.', 'Block', true).then(function (ok) { if (ok) act(x, { do: 'block.add', key: b.key }, 'Blocked'); });
+    }));
+    d.appendChild(line);
+    return d;
+  }
+  function blocked() {
+    var box = $('list'), q = $('find').value.trim().toLowerCase();
+    box.textContent = '';
+    var rows = data.control.blocked.filter(function (b) { return !q || b.name.toLowerCase().indexOf(q) >= 0; });
+    rows.forEach(function (b) { box.appendChild(row(b.name || 'No name', 'blocked ' + new Date(b.at).toLocaleDateString(), btn('', 'Take back', function (x) { act(x, { do: 'block.remove', key: b.key }, 'It shows up again with its next signal'); }))); });
+    if (!rows.length) box.appendChild(el('p', 'msg center', 'Nobody is blocked.'));
+  }
+
+  function problems() {
+    var c = data.control, ul = $('problist');
+    ul.textContent = '';
+    c.problems.commands.forEach(function (p) {
+      var li = el('li'), t = el('span');
+      t.appendChild(el('b', '', '.' + p.name));
+      t.appendChild(document.createTextNode(' failed ' + p.bad + ' of ' + plural(p.n, 'time') + ' this week'));
+      li.appendChild(t);
+      li.appendChild(btn('', 'Pause it', function () { tab('cmds'); $('pname').value = p.name; $('pwhy').focus(); }));
+      ul.appendChild(li);
+    });
+    c.problems.bots.slice(0, 5).forEach(function (k) {
+      var b = bot(k);
+      if (!b) return;
+      var li = el('li'), t = el('span');
+      t.appendChild(el('b', '', title(b)));
+      t.appendChild(document.createTextNode(' ' + trouble(b)));
+      li.appendChild(t);
+      li.appendChild(btn('', 'Open', function () { opened = pick = b.key; choose('online'); $('find').value = b.name || b.username; list(); scene({ pick: pick }); $('list').scrollIntoView({ block: 'center' }); }));
+      ul.appendChild(li);
+    });
+    if (c.problems.bots.length > 5) ul.appendChild(el('li', '', 'and ' + plural(c.problems.bots.length - 5, 'more bot')));
+    $('probs').hidden = !ul.childNodes.length;
+  }
+
+  var STAGE = { 10: 'a few bots', 50: 'half of the bots', 100: 'all bots' };
+  function updates() {
+    var c = data.control, r = c.rollout, box = $('u-btns'), b = c.behind;
+    var going = r && r.state === 'running', focus = box.contains(document.activeElement);
+    box.textContent = '';
+    $('u-run').hidden = !r;
+    $('u-why').hidden = !(r && r.why);
+    $('u-why').textContent = (r && r.why) || '';
+    if (!c.latest && !r) {
+      $('u-lbl').textContent = 'Newest version';
+      $('u-ver').textContent = 'Not known';
+      $('u-sub').textContent = 'GitHub could not be reached. The page tries again by itself.';
+      return;
+    }
+    if (!r) {
+      $('u-lbl').textContent = 'Newest version on GitHub';
+      $('u-ver').textContent = c.latest;
+      var say = [];
+      if (b.auto) say.push(plural(b.auto, 'bot') + ' can take it now');
+      if (b.ask) say.push(plural(b.ask, 'owner') + ' will be asked');
+      if (b.old) say.push(plural(b.old, 'bot') + (b.old === 1 ? ' is' : ' are') + ' too old for this button');
+      $('u-sub').textContent = say.length ? say.join(', ') + '.' : data.online ? 'Every bot online has it.' : 'No bot is online.';
+      if (!b.auto && !b.ask) return;
+      var start = function (n) { return function (x) {
+        sure('Send ' + c.latest + ' to ' + STAGE[n] + '?', n === 100 ? 'Every bot online installs it and restarts within about 10 minutes. Starting with a few is safer.' : 'They install it and restart. You can go on with the others when they are running well.', 'Send').then(function (ok) { if (ok) act(x, { do: 'update.start', stage: n }, 'The update is going out'); });
+      }; };
+      box.appendChild(btn('p', 'Start with a few', start(10)));
+      box.appendChild(btn('', 'All bots', start(100)));
+      return;
+    }
+    $('u-lbl').textContent = going ? 'Going out to ' + STAGE[r.stage] : 'Stopped';
+    $('u-ver').textContent = r.version;
+    $('u-sub').textContent = 'Started ' + ago(data.now - r.at) + (data.now - r.at < 60000 ? '' : ' ago') + (c.latest && newer(c.latest, r.version) ? '. GitHub has ' + c.latest + ' now: finish this one to send it.' : '.');
+    var bits = [['ok', 'Updated', r.done], ['wait', 'On the way', r.waiting], ['bad', 'Failed', r.failed], ['rest', 'Not sent yet', r.left]], sum = bits.reduce(function (n, x) { return n + x[2]; }, 0);
+    $('u-meter').textContent = '';
+    $('u-legend').textContent = '';
+    $('u-meter').setAttribute('aria-label', bits.map(function (x) { return x[1] + ' ' + x[2]; }).join(', '));
+    bits.forEach(function (x) {
+      if (x[2]) { var s = el('span', x[0]); s.style.flexGrow = x[2] / sum; $('u-meter').appendChild(s); }
+      $('u-legend').appendChild(el('li', x[0], x[1] + ' ' + x[2]));
+    });
+    if (going) {
+      var next = r.stage === 10 ? 50 : r.stage === 50 ? 100 : 0;
+      if (next) box.appendChild(btn('p', next === 50 ? 'Go on with half' : 'Go on with all', function (x) { act(x, { do: 'update.stage', stage: next }, 'More bots get it now'); }));
+      box.appendChild(btn('d', 'Stop', function (x) { act(x, { do: 'update.stop' }, 'Stopped. No more bots get it'); }));
+    } else {
+      box.appendChild(btn('', 'Go on anyway', function (x) { sure('Go on with ' + r.version + '?', 'It will not stop by itself again.', 'Go on').then(function (ok) { if (ok) act(x, { do: 'update.go' }, 'The update is going out again'); }); }));
+    }
+    if (!going || !r.left) box.appendChild(btn(going ? '' : 'p', 'Finish', function (x) { act(x, { do: 'update.end' }, 'Finished'); }));
+    if (focus && box.firstChild) box.firstChild.focus({ preventScroll: true });
+  }
+
+  function messages() {
+    [['newsnow', data.control.news], ['sitenow', data.control.notice]].forEach(function (x) {
+      var box = $(x[0]), m = x[1];
+      box.hidden = !m;
+      if (!m) return;
+      box.querySelector('.said').textContent = m.text;
+      box.querySelector('.foot span').textContent = m.got === undefined ? 'Showing now' : plural(m.got, 'owner') + ' got it';
+    });
+  }
+
+  function commands() {
+    var c = data.control, ul = $('used'), most = c.commands.length ? c.commands[0].n : 1, p = $('paused');
+    ul.textContent = '';
+    c.commands.slice(0, 12).forEach(function (x) {
+      var li = el('li'), bar = el('progress');
+      bar.max = most;
+      bar.value = x.n;
+      bar.setAttribute('aria-label', x.name);
+      li.appendChild(el('span', '', '.' + x.name));
+      li.appendChild(bar);
+      li.appendChild(el('span', '', x.n));
+      if (x.bad) li.title = x.bad + ' of them failed';
+      ul.appendChild(li);
+    });
+    if (!c.commands.length) ul.appendChild(el('li', 'none', 'Nothing yet. Bots on version 1.6.0 or later send these numbers, unless the owner switched that off.'));
+    p.textContent = '';
+    c.paused.forEach(function (x) { p.appendChild(row('.' + x.name, x.why || 'no reason given', btn('', 'Switch on', function (b) { act(b, { do: 'pause.remove', name: x.name }, '.' + x.name + ' works again within 10 minutes'); }))); });
+  }
+
+  function shop() {
+    var box = $('shop');
+    if (box.contains(document.activeElement)) return; // a choice is open
+    box.textContent = '';
+    data.control.store.forEach(function (p) {
+      var s = el('select', 'field ctl');
+      s.setAttribute('aria-label', p.name);
+      [['', 'Normal'], ['featured', 'Recommended'], ['hidden', 'Hidden']].forEach(function (o) { var n = el('option', '', o[1]); n.value = o[0]; s.appendChild(n); });
+      s.value = p.hidden ? 'hidden' : p.featured ? 'featured' : '';
+      s.addEventListener('change', function () { var v = s.value; s.blur(); act(s, { do: 'store.set', id: p.id, hidden: v === 'hidden', featured: v === 'featured' }, p.name + (v === 'hidden' ? ' is hidden' : v ? ' is recommended' : ' is normal again')).then(shop); });
+      box.appendChild(row(p.name, p.id + ', version ' + p.version, s));
+    });
+  }
+
+  function history() {
+    var c = data.control, d = c.days, box = $('days'), sums = $('sums');
+    var add = function (list) { return list.reduce(function (n, x) { return n + x.fresh; }, 0); };
+    var since = function (n) { return new Date(data.now - n * 86400000).toISOString().slice(0, 10); };
+    var from = function (n) { var first = since(n - 1); return add(d.filter(function (x) { return x.day >= first; })); };
+    sums.textContent = '';
+    [['Bots ever seen', c.total], ['New today', from(1)], ['New in 7 days', from(7)], ['New in 30 days', from(30)]].forEach(function (x) { var t = el('div', 'panel tile'); t.appendChild(el('span', '', x[0])); t.appendChild(el('b', '', x[1])); sums.appendChild(t); });
+    $('kept').textContent = c.kept ? 'Kept in your database for 90 days. A bot is new the first time it is seen.' : 'No database is connected, so this and your choices start again when the site restarts. A free Upstash database keeps them: put UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Render.';
+    box.textContent = '';
+    if ($('p-past').hidden) return;
+    $('daypeak').textContent = '';
+    if (!d.length) { box.appendChild(el('p', 'msg note', 'The first day is still empty.')); return; }
+    d = d.slice(-30);
+    var W = Math.max(260, box.clientWidth), H = 168, L = 28, B = 20, T = 8, most = Math.max.apply(null, d.map(function (x) { return x.seen; }).concat(1));
+    var step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter(function (n) { return most / n <= 3; })[0] || 5000, top = Math.ceil(most / step) * step;
+    var slot = Math.min(46, (W - L - 4) / d.length), wide = Math.max(3, slot - Math.max(2, slot * .25)), y = function (n) { return T + (1 - n / top) * (H - T - B); };
+    var g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Bots per day, the last ' + plural(d.length, 'day') });
+    for (var n = 0; n <= top; n += step) { g.appendChild(svg('line', { class: 'g', x1: L, x2: W, y1: y(n), y2: y(n) })); g.appendChild(svg('text', { x: L - 8, y: y(n) + 4, 'text-anchor': 'end' }, n)); }
+    var name = function (day) { return new Date(day + 'T12:00:00').toLocaleDateString([], { day: 'numeric', month: 'short' }); };
+    var gap = Math.max(1, Math.ceil(56 / slot));
+    d.forEach(function (x, i) {
+      var left = L + 4 + i * slot, old = Math.max(0, x.seen - x.fresh), bar = svg('g', {});
+      bar.appendChild(svg('title', {}, name(x.day) + ': ' + plural(x.seen, 'bot') + ', ' + x.fresh + ' new, at most ' + x.peak + ' at once'));
+      bar.appendChild(svg('rect', { x: left, y: T, width: slot, height: H - T - B, fill: 'transparent' }));
+      if (old) bar.appendChild(svg('rect', { class: 'b2', x: left, y: y(old), width: wide, height: y(0) - y(old), rx: 2 }));
+      if (x.fresh) bar.appendChild(svg('rect', { class: 'b1', x: left, y: y(old + x.fresh), width: wide, height: Math.max(2, y(old) - y(old + x.fresh) - (old ? 2 : 0)), rx: 2 }));
+      g.appendChild(bar);
+      if (i % gap === 0 && (left < W - 44 || d.length === 1)) g.appendChild(svg('text', { x: left, y: H - 3 }, name(x.day)));
+    });
+    box.appendChild(g);
+    $('daypeak').textContent = 'Most in a day ' + most;
+  }
+
+  function panels() {
+    var c = data.control;
+    $('trouble').hidden = !c.trouble;
+    $('trouble').textContent = c.trouble;
+    $('c-bl').textContent = c.blocked.length;
+    $('t-update').classList.toggle('dot', !!(c.rollout && c.rollout.state === 'stopped') || !!(!c.rollout && c.latest && c.behind.auto));
+    problems(); updates(); messages(); commands(); shop(); history();
+  }
+
+  function tab(name) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (t) {
+      var on = t.dataset.tab === name;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      $('p-' + t.dataset.tab).hidden = !on;
+      if (on) t.parentNode.scrollLeft = t.offsetLeft - t.parentNode.clientWidth / 2 + t.offsetWidth / 2;
+    });
+    if (data && name === 'past') history();
+    if (data && name === 'bots') chart();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (t, i, all) {
+    t.addEventListener('click', function () {
+      tab(t.dataset.tab);
+      var y = t.parentNode.getBoundingClientRect().top; // the big scene makes room for what was asked for
+      if (y > innerHeight * .4) window.scrollTo({ top: scrollY + y - 80, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    t.addEventListener('keydown', function (e) {
+      var to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -9;
+      if (to === -9) return;
+      to = all[(to + all.length) % all.length];
+      tab(to.dataset.tab);
+      to.focus();
+    });
+  });
+  tab('bots');
+
+  [['newstext', 'newsleft'], ['sitetext', 'siteleft']].forEach(function (x) { $(x[0]).addEventListener('input', function () { $(x[1]).textContent = $(x[0]).maxLength - $(x[0]).value.length + ' left'; }); });
+  function form(id, field, go) {
+    $(id).addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target;
+      if (!$(field).value.trim()) { $(field).focus(); return; }
+      go(f.querySelector('[type=submit]'), function (ok) { if (ok) { f.reset(); $(field).dispatchEvent(new Event('input')); } });
+    });
+  }
+  form('fnews', 'newstext', function (b, done) {
+    sure('Send this to every bot owner?', $('newstext').value.trim(), 'Send').then(function (ok) { if (ok) act(b, { do: 'news.send', text: $('newstext').value }, 'It goes out over the next 10 minutes').then(done); });
+  });
+  form('fsite', 'sitetext', function (b, done) { act(b, { do: 'notice.set', text: $('sitetext').value }, 'It shows on the site now').then(done); });
+  form('fpause', 'pname', function (b, done) {
+    var name = $('pname').value.trim().toLowerCase().replace(/^[^a-z0-9]+/, '');
+    sure('Pause .' + name + ' on all bots?', 'Nobody can use it until you switch it on again. It takes up to 10 minutes to reach every bot.', 'Pause it').then(function (ok) { if (ok) act(b, { do: 'pause.add', name: name, why: $('pwhy').value }, '.' + name + ' is paused').then(done); });
+  });
+  $('newsstop').addEventListener('click', function () { act(this, { do: 'news.stop' }, 'Nobody else gets it'); });
+  $('sitestop').addEventListener('click', function () { act(this, { do: 'notice.set', text: '' }, 'Removed'); });
 
   $('fpass').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -213,16 +508,16 @@
     }).then(function () { b.disabled = false; });
   });
   $('logout').addEventListener('click', function () { api('logout', {}).then(function () { signedOut(''); }, function () { live(false); }); });
+  function choose(what) {
+    show = what;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-show]'), function (o) { o.setAttribute('aria-pressed', String(o.dataset.show === what)); });
+  }
   $('find').addEventListener('input', function () { if (data) list(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-show]'), function (b) {
-    b.addEventListener('click', function () {
-      show = b.dataset.show;
-      Array.prototype.forEach.call(document.querySelectorAll('[data-show]'), function (o) { o.setAttribute('aria-pressed', String(o === b)); });
-      list();
-    });
+    b.addEventListener('click', function () { choose(b.dataset.show); list(); });
   });
   var wide = 0;
-  window.addEventListener('resize', function () { clearTimeout(wide); wide = setTimeout(function () { if (data) chart(); }, 150); });
+  window.addEventListener('resize', function () { clearTimeout(wide); wide = setTimeout(function () { if (data) { chart(); history(); } }, 150); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && data) load(); });
   load();
 })();

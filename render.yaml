@@ -18,3 +18,8 @@ services:
       # the password of the admin page (/admin), at least 12 characters. Without it the page is switched off
       - key: ADMIN_PASSWORD
         sync: false
+      # a free Upstash Redis database: keeps the admin's choices and the history over a restart. The site works without it
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false

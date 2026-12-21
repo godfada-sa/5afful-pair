@@ -107,3 +107,4 @@ dialog.dlg .btns { margin-top: 18px; }
 .row select.ctl { width: 168px; }
 @media (max-width: 380px) { .row select.ctl { width: 136px; } }
 #in:has(.savebar:not([hidden])) ~ .toast { bottom: 92px; }
+.plug .star { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; color: rgb(var(--acc)); background: rgb(var(--acc) / .14); vertical-align: 2px; }

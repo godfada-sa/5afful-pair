@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 — the admin can act
+
+- ADDED on `/admin`, for bots 1.6.0 and later (`lib/control.js`): send the newest version from GitHub
+  to a few bots, half or all, with a stop button (it also stops by itself when bots fail), or to one bot.
+- ADDED messages to bot owners, a notice on this site, pausing a broken command, hiding or
+  recommending a plugin, blocking a fake entry, a list of bots and commands with trouble,
+  the most used commands and the number of bots per day.
+- ADDED `lib/keep.js`: with a free Upstash database the choices and the history survive a restart.
+  Without one everything works and starts empty.
+- A bot is only ever told a version number, a message for its owner and names of paused commands.
+
 ## 1.4.0 — the admin page
 
 - ADDED `/admin`: which bots are online, with the owner's WhatsApp name, version and

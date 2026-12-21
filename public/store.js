@@ -42,6 +42,7 @@
     var a = el('article', 'panel plug ' + look[1]), h = el('header'), pic = el('span', 'pic'), tx = el('div');
     pic.appendChild(icon(look[0]));
     tx.appendChild(el('h3', '', p.name));
+    if (p.featured) tx.firstChild.appendChild(el('span', 'star', 'Recommended'));
     tx.appendChild(el('small', '', 'Version ' + p.version + ' by ' + p.author));
     h.appendChild(pic); h.appendChild(tx);
     a.appendChild(h);

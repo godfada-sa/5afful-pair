@@ -10,7 +10,7 @@
 //   GET  /healthz                -> { ok: true }   (cheap, for uptime pings)
 //   GET  /api/store, /store/<id>/<file> -> the plugin store (lib/store.js)
 //   POST /api/bot/*, /api/dash/* -> the dashboard relay (lib/dashboard.js)
-//   POST /api/bot/ping, /api/admin/* -> which bots are online, for the owner of the site (lib/online.js)
+//   POST /api/bot/ping, /api/admin/* -> which bots are online, and the admin's buttons (lib/online.js, lib/control.js)
 //
 // The bot only calls /api/session/<ID>, from Node (server-to-server), so that
 // handler is a map lookup plus JSON. Pairing work happens before an ID exists.
@@ -30,6 +30,8 @@ const { whatsappConnector, whatsappVersion } = require('./lib/connector');
 const { loadStore } = require('./lib/store');
 const { Dashboard, COOKIE, SESSION_MS } = require('./lib/dashboard');
 const { NumberKeys } = require('./lib/numberkey');
+const { Keep } = require('./lib/keep');
+const { Control } = require('./lib/control');
 const { Online, COOKIE: ADMIN_COOKIE, SESSION_MS: ADMIN_MS } = require('./lib/online');
 const VERSION = require('./package.json').version;
 
@@ -202,7 +204,7 @@ function sessionTtlMs() {
   return safe * 60 * 1000;
 }
 
-function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), keys = new NumberKeys(), dashboard = new Dashboard({ keys }), store = loadStore({ log }), online = new Online() } = {}) {
+function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), keys = new NumberKeys(), dashboard = new Dashboard({ keys }), store = loadStore({ log }), online = new Online({ control: new Control({ keep: new Keep(), log }) }) } = {}) {
   const vault = new Vault({ ttlMs });
   const site = new PairingSite({ vault, connector, log, stamp: (creds) => keys.stamp(creds) });
   const batcher = new Batcher({ site, vault, log });
@@ -260,8 +262,8 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
         return sendJson(res, 200, { ok: true, sessionMinutes: Math.round(vault.ttlMs / 60000), version: VERSION });
       }
       if (pathname === '/api/status') {
-        // the page's live badge: no maintenance mode, no announcement
-        return sendJson(res, 200, { maintenance: { on: false, message: '' }, announcement: null });
+        // the page's live badge, and the notice the admin wrote
+        return sendJson(res, 200, { maintenance: { on: false, message: '' }, announcement: online.control.notice() });
       }
 
       if (pathname === '/api/diag') {
@@ -384,11 +386,11 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
 
       // ---- plugin store: public, read only
       if (pathname === '/api/store' && req.method === 'GET') {
-        return sendJson(res, 200, { plugins: store.plugins });
+        return sendJson(res, 200, { plugins: online.control.storeList(store) });
       }
       const pluginFile = pathname.match(/^\/store\/([a-z0-9-]{3,32})\/(index\.js|safful-plugin\.json)$/);
       if (pluginFile && req.method === 'GET') {
-        const data = store.file(pluginFile[1], pluginFile[2]);
+        const data = online.control.hidden(pluginFile[1]) ? null : store.file(pluginFile[1], pluginFile[2]);
         if (!data) return sendJson(res, 404, { error: 'not found' });
         // plain text: this is code for the bot's sandbox, never for this site's own pages
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Length': data.length });
@@ -396,16 +398,16 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
       }
 
       // ---- which bots are online
-      const admin = pathname.match(/^\/api\/(bot\/ping|admin\/(?:login|logout|bots))$/);
+      const admin = pathname.match(/^\/api\/(bot\/ping|admin\/(?:login|logout|bots|do))$/);
       if (admin) {
         const route = admin[1];
         const from = req.headers['cf-connecting-ip'] || address; // the host's proxy tells who is asking
-        if (route === 'admin/bots') return req.method === 'GET' ? sendJson(res, 200, online.view(req)) : sendJson(res, 405, { error: 'not allowed' });
+        if (route === 'admin/bots') return req.method === 'GET' ? sendJson(res, 200, await online.view(req, store)) : sendJson(res, 405, { error: 'not allowed' });
         if (req.method !== 'POST') return sendJson(res, 405, { error: 'not allowed' });
         if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'Send a JSON body.' });
         let body = null;
         try {
-          body = JSON.parse((await readBody(req, 2048)) || '{}');
+          body = JSON.parse((await readBody(req, 8192)) || '{}');
         } catch (err) {
           return sendJson(res, err.status || 400, { error: 'Send a JSON body.' });
         }
@@ -416,6 +418,7 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
         }
         const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
         const cookie = (value, age) => ({ 'Set-Cookie': `${ADMIN_COOKIE}=${value}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}` });
+        if (route === 'admin/do') return sendJson(res, 200, await online.act(req, body, store));
         if (route === 'admin/logout') return sendJson(res, 200, online.logout(req), cookie('', 0));
         if (limited(loginHits, from, LOGIN_LIMIT, CODE_WINDOW) || limited(loginHits, 'everybody', LOGIN_LIMIT_ALL, CODE_WINDOW)) return sendJson(res, 429, { error: 'Too many tries. Wait ten minutes.' });
         return sendJson(res, 200, { ok: true }, cookie(online.login(body.password), ADMIN_MS / 1000));
@@ -492,14 +495,15 @@ if (require.main === module) {
   const wanted = Number(process.env.PORT);
   const port = Number.isInteger(wanted) && wanted > 0 ? wanted : 3000;
   const host = process.env.HOST || '0.0.0.0';
-  const { server, dashboard } = createServer();
+  const { server, dashboard, online } = createServer();
   server.listen(port, host, () => {
     console.log(`5AFFUL pairing site on http://localhost:${port}`);
     console.log('Pair a number, then point the bot at this address with PAIR_SITE_URL.');
   });
   const stop = () => {
-    server.close(() => process.exit(0));
+    server.close(() => online.control.saving.then(() => process.exit(0)));
     dashboard.stop(); // lets go of the waiting bots, so they move to the new site at once
+    online.control.save('stats');
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);

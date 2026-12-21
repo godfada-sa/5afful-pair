@@ -199,9 +199,18 @@ Both are environment changes — no code change is needed for either.
 Set `ADMIN_PASSWORD` on the host to a password of 12 characters or more, then open `/admin`.
 Bots from version 1.5.0 send a signal every 10 minutes: a random number, their version and,
 unless the owner switched it off, the owner's WhatsApp username and profile name. A bot
-counts as online for 25 minutes after its last signal. Nothing is written to disk, so the
-numbers start again when the site restarts. The signal can be faked, so take the numbers
+counts as online for 25 minutes after its last signal. The list of bots is only in memory, so it
+starts again when the site restarts. The signal can be faked, so take the numbers
 as a good estimate.
+
+What the admin sets (updates, messages, paused commands, plugins, blocked entries) and the counts per
+day can be kept in a free Upstash Redis database: create one at upstash.com and put its REST address
+and token on the host as `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. It holds a short hash
+for every bot ever seen (to know a new one), the names of blocked entries, and numbers. No other names.
+
+Bots 1.6.0 and later get at most three things in the answer to their signal: the version to update to,
+a message for the owner, and the paused commands with a reason. The update itself always comes from the
+official GitHub repo, and only when auto-update is on. There is no way to run a command on a bot from here.
 
 ## Signing in with a phone number
 
