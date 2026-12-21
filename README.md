@@ -22,9 +22,24 @@ Deployed at `https://fiveafful-pair.onrender.com` (Render, `autoDeploy` from
 GET /api/session/{ID}
 ```
 
-That is the only bot-facing route, and it is unchanged: `200` with the creds
+The session route is unchanged: `200` with the creds
 object itself for the whole 5-minute life of the ID, `404` after that. See
 `PAIR-SITE.md` for the contract in full.
+
+The dashboard and the plugin store add these:
+
+```
+POST /api/bot/link|sync|unlink     dashboard relay, "Authorization: Bearer <key the bot made>"
+GET  /api/store                    every plugin with the SHA-256 of its files
+GET  /store/{id}/index.js          and /store/{id}/safful-plugin.json
+```
+
+**Add a plugin:** put `index.js` and `safful-plugin.json` in `store/<id>/` and
+deploy. Raise `version` to offer an update. A command name must not be one the
+bot already has.
+
+**Change a 3D scene:** edit `scenes/scenes.js`, then `npm install && npm run build`
+inside `scenes/`. The result, `public/scene3d.js`, is what the site serves.
 
 ## What the page uses
 

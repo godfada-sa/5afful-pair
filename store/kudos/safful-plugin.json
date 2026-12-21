@@ -1,0 +1,32 @@
+{
+  "manifestVersion": 1,
+  "id": "kudos",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": "Kudos",
+  "category": "fun",
+  "description": "Thank someone in the group and see who was thanked the most.",
+  "permissions": [
+    "chat.send",
+    "storage",
+    "group.members"
+  ],
+  "commands": [
+    {
+      "name": "kudos",
+      "who": "everyone",
+      "groupOnly": true,
+      "description": "Thank someone",
+      "usage": "kudos @person"
+    },
+    {
+      "name": "kudostop",
+      "who": "everyone",
+      "groupOnly": true,
+      "description": "The five most thanked members"
+    }
+  ],
+  "author": {
+    "name": "SAFFUL"
+  }
+}

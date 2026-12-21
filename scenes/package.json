@@ -1,0 +1,7 @@
+{
+  "name": "5afful-scenes",
+  "private": true,
+  "description": "Source of the 3D scenes. Only needed to change them: npm install && npm run build writes ../public/scene3d.js, which is what the site serves.",
+  "scripts": { "build": "esbuild scenes.js --bundle --minify --format=iife --target=es2020 --legal-comments=inline --outfile=../public/scene3d.js" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.188.0" }
+}

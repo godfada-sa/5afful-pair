@@ -8,6 +8,8 @@
 //   POST /api/cancel/<job|batch> -> { ok: true }
 //   GET  /api/session/<ID>       -> the creds object itself, repeatedly, for SESSION_TTL_MINUTES (5 by default)
 //   GET  /healthz                -> { ok: true }   (cheap, for uptime pings)
+//   GET  /api/store, /store/<id>/<file> -> the plugin store (lib/store.js)
+//   POST /api/bot/*, /api/dash/* -> the dashboard relay (lib/dashboard.js)
 //
 // The bot only calls /api/session/<ID>, from Node (server-to-server), so that
 // handler is a map lookup plus JSON. Pairing work happens before an ID exists.
@@ -18,11 +20,14 @@ const fs = require('fs');
 const path = require('path');
 const dns = require('dns');
 const net = require('net');
+const zlib = require('zlib');
 const { Vault, canonical } = require('./lib/vault');
 const { PairingSite } = require('./lib/pairing');
 const { Batcher } = require('./lib/batch');
 const { renderIndex, FILENAME } = require('./lib/index-template');
 const { whatsappConnector, whatsappVersion } = require('./lib/connector');
+const { loadStore } = require('./lib/store');
+const { Dashboard, COOKIE, SESSION_MS } = require('./lib/dashboard');
 const VERSION = require('./package.json').version;
 
 const PUBLIC = path.join(__dirname, 'public');
@@ -80,8 +85,21 @@ function readBody(req, limit = 8192) {
   });
 }
 
-function serveStatic(res, pathname) {
-  const name = pathname === '/' ? 'index.html' : pathname.replace(/^\//, '');
+// text files are sent compressed; each one is compressed once and kept
+const zipped = new Map(); // name -> { mtime, data }
+function gzip(name, file, data) {
+  const mtime = fs.statSync(file).mtimeMs;
+  const hit = zipped.get(name);
+  if (hit && hit.mtime === mtime) return hit.data;
+  const out = zlib.gzipSync(data);
+  zipped.set(name, { mtime, data: out });
+  return out;
+}
+
+const PAGES = { '/': 'index.html', '/pair': 'index.html', '/store': 'store.html', '/plugins': 'store.html', '/dashboard': 'dashboard.html' };
+
+function serveStatic(req, res, pathname) {
+  const name = PAGES[pathname.replace(/(.)\/$/, '$1')] || pathname.replace(/^\//, '');
   if (!/^[A-Za-z0-9._-]+$/.test(name)) return false;
   const file = path.join(PUBLIC, name);
   let data;
@@ -90,11 +108,18 @@ function serveStatic(res, pathname) {
   } catch (err) {
     return false;
   }
+  const packed = /\.(html|css|js|json|svg)$/.test(name) && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  if (packed) data = gzip(name, file, data);
   res.writeHead(200, {
     'Content-Type': TYPES[path.extname(name)] || 'application/octet-stream',
-    'Cache-Control': name === 'index.html' ? 'no-store' : 'public, max-age=300',
+    'Cache-Control': name.endsWith('.html') ? 'no-store' : 'public, max-age=300',
+    'X-Content-Type-Options': 'nosniff',
+    // the dashboard must never be shown inside somebody else's page
+    ...(name === 'dashboard.html' ? { 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' } : {}),
+    ...(packed ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
+    'Content-Length': data.length,
   });
-  res.end(data);
+  res.end(req.method === 'HEAD' ? undefined : data);
   return true;
 }
 
@@ -169,7 +194,7 @@ function sessionTtlMs() {
   return safe * 60 * 1000;
 }
 
-function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs() } = {}) {
+function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), dashboard = new Dashboard(), store = loadStore({ log }) } = {}) {
   const vault = new Vault({ ttlMs });
   const site = new PairingSite({ vault, connector, log });
   const batcher = new Batcher({ site, vault, log });
@@ -203,6 +228,7 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
       else sessionHits.delete(key);
     }
     vault.sweep();
+    dashboard.sweep();
   }, 60 * 1000);
   janitor.unref?.();
 
@@ -342,16 +368,57 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
         return sendJson(res, 200, got.creds);
       }
 
-      if (req.method === 'GET' || req.method === 'HEAD') {
-        // the boot page and its asset URLs come from the original pair page
-        if (pathname === '/pair' || pathname === '/pair/') {
-          if (serveStatic(res, '/index.html')) return undefined;
+      // ---- plugin store: public, read only
+      if (pathname === '/api/store' && req.method === 'GET') {
+        return sendJson(res, 200, { plugins: store.plugins });
+      }
+      const pluginFile = pathname.match(/^\/store\/([a-z0-9-]{3,32})\/(index\.js|safful-plugin\.json)$/);
+      if (pluginFile && req.method === 'GET') {
+        const data = store.file(pluginFile[1], pluginFile[2]);
+        if (!data) return sendJson(res, 404, { error: 'not found' });
+        // plain text: this is code for the bot's sandbox, never for this site's own pages
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Length': data.length });
+        return res.end(data);
+      }
+
+      // ---- dashboard relay
+      const relay = pathname.match(/^\/api\/(bot|dash)\/(link|sync|unlink|open|me|run|logout)$/);
+      if (relay) {
+        const route = `${relay[1]}/${relay[2]}`;
+        if (route === 'dash/me' && req.method === 'GET') return sendJson(res, 200, dashboard.me(req));
+        if (req.method !== 'POST') return sendJson(res, 405, { error: 'not allowed' });
+        // JSON only: a form on another site cannot send it, and the cookie is SameSite=Strict on top
+        if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'Send a JSON body.' });
+        let body = null;
+        try {
+          body = JSON.parse((await readBody(req, relay[1] === 'bot' ? 1024 * 1024 : 64 * 1024)) || '{}');
+        } catch (err) {
+          return sendJson(res, err.status || 400, { error: 'Send a JSON body.' });
         }
-        if (serveStatic(res, pathname)) return undefined;
+        if (!body || typeof body !== 'object') body = {};
+        const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+        const cookie = (value, age) => ({ 'Set-Cookie': `${COOKIE}=${value}; Path=/api/dash; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}` });
+        if (route === 'bot/link') return sendJson(res, 200, dashboard.link(req, body));
+        if (route === 'bot/unlink') return sendJson(res, 200, dashboard.unlink(req));
+        if (route === 'bot/sync') {
+          const conn = { gone: false, onClose: (fn) => res.on('close', fn) };
+          res.on('close', () => { conn.gone = !res.writableEnded; });
+          const out = await dashboard.sync(req, body, conn);
+          return out ? sendJson(res, 200, out) : undefined;
+        }
+        if (route === 'dash/open') return sendJson(res, 200, { ok: true }, cookie(dashboard.open(String(body.token || '')), SESSION_MS / 1000));
+        if (route === 'dash/run') return sendJson(res, 200, await dashboard.run(req, body));
+        if (route === 'dash/logout') return sendJson(res, 200, dashboard.logout(req), cookie('', 0));
+        return sendJson(res, 404, { error: 'not found' });
+      }
+
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        if (serveStatic(req, res, pathname)) return undefined;
       }
 
       return sendJson(res, 404, { error: 'not found' });
     } catch (err) {
+      if (err.shown) return sendJson(res, err.status, { error: err.message });
       log(`[pair] request error: ${err.message}`);
       if (!res.headersSent) sendJson(res, err.status || 500, { error: 'The site could not handle that. Try again.' });
       return undefined;
@@ -361,9 +428,10 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
   server.on('close', () => {
     clearInterval(janitor);
     batcher.stop();
+    dashboard.stop();
     site.stop();
   });
-  return { server, site, vault, batcher };
+  return { server, site, vault, batcher, dashboard, store };
 }
 
 // exposed for the brief's acceptance check: unknown/malformed IDs are 404, not 400

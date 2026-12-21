@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 1,
+  "id": "owner-tag-reply",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": "Owner Tag Reply",
+  "category": "autoreply",
+  "description": "Replies with your own message when someone tags you in a group.",
+  "permissions": [
+    "chat.send",
+    "events.message"
+  ],
+  "events": [
+    "message"
+  ],
+  "settings": [
+    {
+      "key": "reply",
+      "type": "text",
+      "label": "Reply message",
+      "description": "Sent when someone tags the owner",
+      "default": "The owner is busy right now. Please leave a message.",
+      "maxLength": 200
+    }
+  ],
+  "author": {
+    "name": "SAFFUL"
+  }
+}

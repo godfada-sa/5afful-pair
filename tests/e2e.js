@@ -176,7 +176,7 @@ async function part2() {
     const block = file.match(/const SESSION_IDS = `\n([\s\S]*?)`;/);
     assert.ok(block, 'the SESSION_IDS block is intact');
     const inside = block[1].split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//'));
-    assert.deepStrictEqual(inside, status.sessionIds);
+    assert.deepStrictEqual(inside.map((l) => l.replace(/^device-2=/, '')), status.sessionIds);
     assert.ok(!file.includes('//put device 2 session here'), 'two devices: the empty slot comment is gone');
     fs.unlinkSync(tmp);
     ok('node --check accepts it and SESSION_IDS holds exactly the two IDs');

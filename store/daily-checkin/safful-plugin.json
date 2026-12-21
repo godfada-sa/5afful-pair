@@ -1,0 +1,31 @@
+{
+  "manifestVersion": 1,
+  "id": "daily-checkin",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": "Daily Check-in",
+  "category": "group",
+  "description": "A one-line stand-up for teams and study groups. The list starts fresh every day.",
+  "permissions": [
+    "chat.send",
+    "storage"
+  ],
+  "commands": [
+    {
+      "name": "checkin",
+      "who": "everyone",
+      "groupOnly": true,
+      "description": "Say what you are doing today",
+      "usage": "checkin Finishing the poster"
+    },
+    {
+      "name": "checkins",
+      "who": "everyone",
+      "groupOnly": true,
+      "description": "See the check-ins of today"
+    }
+  ],
+  "author": {
+    "name": "SAFFUL"
+  }
+}

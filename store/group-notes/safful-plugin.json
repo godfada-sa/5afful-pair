@@ -1,0 +1,39 @@
+{
+  "manifestVersion": 1,
+  "id": "group-notes",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": "Group Notes",
+  "category": "group",
+  "description": "Save the answers people keep asking for. Admins add notes, everyone can read them.",
+  "permissions": [
+    "chat.send",
+    "storage"
+  ],
+  "commands": [
+    {
+      "name": "gnote",
+      "who": "everyone",
+      "groupOnly": true,
+      "description": "Read a note, or list them all",
+      "usage": "gnote rules"
+    },
+    {
+      "name": "gnoteadd",
+      "who": "admin",
+      "groupOnly": true,
+      "description": "Add or change a note",
+      "usage": "gnoteadd rules Be kind"
+    },
+    {
+      "name": "gnotedel",
+      "who": "admin",
+      "groupOnly": true,
+      "description": "Delete a note",
+      "usage": "gnotedel rules"
+    }
+  ],
+  "author": {
+    "name": "SAFFUL"
+  }
+}

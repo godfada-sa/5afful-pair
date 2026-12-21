@@ -33,7 +33,7 @@
 .swap { display: inline-block; transition: opacity .14s ease; } .swap.out { opacity: 0; }
 .collapse { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .25s ease, opacity .2s ease, margin .25s ease; }
 .collapse > .inner { min-height: 0; overflow: hidden; padding: 6px; margin: -6px; }
-.collapse.off { grid-template-rows: 0fr; opacity: 0; visibility: hidden; margin-bottom: -20px; }
+.collapse.off { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
 label, .label { display: block; margin: 0 0 8px; font-weight: 500; font-size: 14px; color: var(--t); }
 .label { color: var(--m); text-align: center; }
 input, button { font: inherit; color: inherit; }
@@ -267,3 +267,6 @@ a.cta:hover { background: var(--btn2); }
 a.cta svg { width: 20px; height: 20px; }
 a.cta[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 .dlhint { margin-top: 6px; }
+
+#go { margin-top: 22px; } /* room between the note under the number and the button */
+#numwrap2:not(.off) { margin-top: 14px; }

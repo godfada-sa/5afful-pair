@@ -1,0 +1,40 @@
+{
+  "manifestVersion": 1,
+  "id": "quick-vote",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": "Quick Vote",
+  "category": "group",
+  "description": "Yes or no polls and five-star ratings with one short command.",
+  "permissions": [
+    "chat.send"
+  ],
+  "commands": [
+    {
+      "name": "yesno",
+      "who": "everyone",
+      "groupOnly": false,
+      "description": "Ask a yes or no question",
+      "usage": "yesno Meet at 6?"
+    },
+    {
+      "name": "ratefive",
+      "who": "everyone",
+      "groupOnly": false,
+      "description": "Let people give one to five stars",
+      "usage": "ratefive The new logo"
+    }
+  ],
+  "settings": [
+    {
+      "key": "maybe",
+      "type": "toggle",
+      "label": "Add a Maybe answer",
+      "default": false,
+      "perGroup": true
+    }
+  ],
+  "author": {
+    "name": "SAFFUL"
+  }
+}

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0 — dashboard, plugin store and 3D scenes
+
+- ADDED `/dashboard`: manage a bot from the browser. The bot sends its owner a
+  one-time link; this site only relays clicks and answers and keeps them in
+  memory (`lib/dashboard.js`). A restart of the site signs everybody out.
+- ADDED `/store`: the plugins in `store/`, with a SHA-256 of each file that the
+  bot checks (`lib/store.js`). Six plugins to start with.
+- ADDED real 3D objects (three.js, served from this site, 155 KB compressed).
+  Source in `scenes/`; they stop when off screen and stay still for people who
+  asked for less motion.
+- CHANGED the menu: Pair, Plugin store, Dashboard. The links that went nowhere
+  are gone.
+- CHANGED the logo: the Safful mark in the header, the tab icon and the 3D scenes.
+- FIXED the "Generate pairing code" button sat on top of the note above it.
+- CHANGED text files are sent compressed. Baileys 7.2.4.
+
 ## 1.1.6 — two numbers: both logins reach their own folder, and the IDs stay in the file
 
 - FIXED a two-device file started only the first number. The downloaded

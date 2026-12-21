@@ -1,0 +1,84 @@
+/* The 3D scenes, the plugin store and the dashboard. Uses the colours and sizes of safful-ui.css. */
+.scene3d { position: relative; height: 230px; margin: 0 auto; max-width: 720px; }
+.scene3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: s3in .7s ease forwards; pointer-events: none; }
+.scene3d.off { display: none; }
+.scene3d.tall { height: 290px; }
+@keyframes s3in { to { opacity: 1; } }
+@media (min-width: 640px) { .scene3d { height: 290px; } .scene3d.tall { height: 360px; } }
+@media (prefers-reduced-motion: reduce) { .scene3d canvas { animation: none; opacity: 1; } }
+.scene3d.on ~ .wrap .pmain .lnk { display: none; } /* the 3D phone and bot already show this */
+.scene3d + .ph { padding-top: 4px; }
+
+.field { width: 100%; min-height: 46px; padding: 10px 14px; border-radius: var(--rc); border: 1px solid var(--line2); background: var(--s2); color: var(--t); font: inherit; font-size: 16px; }
+textarea.field { min-height: 92px; resize: vertical; }
+.field::placeholder { color: var(--d); }
+.find { position: relative; }
+.find svg { position: absolute; left: 14px; top: 14px; width: 18px; height: 18px; color: var(--m); pointer-events: none; }
+.find .field { padding-left: 42px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.seg button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line2); background: transparent; color: var(--b); font-size: 14px; cursor: pointer; }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: rgb(var(--acc) / .16); border-color: rgb(var(--acc) / .55); color: var(--t); }
+.msg { padding: 18px 16px; color: var(--m); font-size: 14px; }
+.msg.center { text-align: center; }
+
+/* store */
+.grid { display: grid; gap: 14px; margin-top: 18px; }
+@media (min-width: 700px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1040px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+.plug { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.plug header { display: flex; align-items: center; gap: 12px; }
+.plug .pic { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(145deg, rgb(var(--c) / .32), rgb(var(--c) / .1)); border: 1px solid rgb(var(--c) / .35); color: rgb(var(--c)); }
+.plug .pic svg { width: 21px; height: 21px; }
+.plug h3 { font-size: 16px; font-weight: 600; color: var(--t); }
+.plug small { color: var(--m); font-size: 12px; }
+.plug p { font-size: 14px; }
+.plug h4 { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--m); }
+.plug li { font-size: 13px; padding: 2px 0; }
+.plug li code { color: var(--t); font-family: var(--mono); font-size: 12px; }
+.plug details { border: 0; }
+.plug summary { padding: 0; font-size: 13px; color: var(--b); }
+.plug details > div { padding-top: 10px; display: grid; gap: 12px; }
+.cmd { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 6px 6px 6px 12px; border-radius: var(--rc); border: 1px solid var(--line2); background: var(--s2); }
+.cmd code { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13px; color: var(--t); }
+.cmd button { height: 34px; padding: 0 12px; border-radius: 9px; border: 0; background: var(--btn); color: #fff; font-size: 13px; cursor: pointer; }
+
+/* dashboard */
+.why { margin-top: 14px; padding: 12px 14px; border-radius: var(--rc); border: 1px solid rgb(var(--warn) / .45); background: rgb(var(--warn) / .08); color: var(--t); font-size: 14px; }
+.dtop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dtop h1, .dtop h2 { flex: 1; min-width: 0; margin: 0; }
+.dtop .btn { width: auto; height: 38px; font-size: 14px; }
+.live { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--m); margin-top: 6px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--warn)); }
+.live[data-on="yes"] i { background: rgb(var(--ok)); box-shadow: 0 0 0 4px rgb(var(--ok) / .16); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (min-width: 640px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+.tile { padding: 14px 16px; }
+.tile span { display: block; font-size: 12px; color: var(--m); }
+.tile b { display: block; margin-top: 3px; font-size: 18px; font-weight: 600; color: var(--t); letter-spacing: -.02em; }
+.row .ctl { flex: none; width: 130px; }
+.row.stack { flex-direction: column; align-items: stretch; gap: 9px; }
+.row.stack .tx { flex: none; }
+.row.stack .ctl { width: 100%; }
+.row .btn { width: auto; height: 38px; font-size: 14px; }
+.sw { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; border: 1px solid var(--line2); background: var(--s3); cursor: pointer; padding: 0; transition: background .18s; }
+.sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .35); transition: transform .18s; }
+.sw[aria-checked="true"] { background: var(--btn); border-color: var(--btn); }
+.sw[aria-checked="true"]::after { transform: translateX(20px); }
+button.row { width: 100%; text-align: left; background: transparent; border: 0; color: inherit; cursor: pointer; }
+button.row + button.row { border-top: 1px solid var(--line); }
+button.row:hover { background: rgb(var(--w) / .03); }
+.savebar { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 10px 10px 16px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--s2); box-shadow: 0 14px 34px rgb(0 0 0 / .35); }
+.savebar span { flex: 1; font-size: 14px; }
+.savebar .btn { width: auto; height: 40px; }
+.toast { position: fixed; left: 50%; bottom: 22px; z-index: 30; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: var(--rc); border: 1px solid var(--line2); background: var(--s3); color: var(--t); font-size: 14px; box-shadow: 0 14px 34px rgb(0 0 0 / .4); }
+.toast.bad { border-color: rgb(var(--bad) / .6); }
+dialog.dlg { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--s1); color: var(--b); }
+dialog.dlg::backdrop { background: rgb(0 0 0 / .6); }
+dialog.dlg h2 { margin-bottom: 10px; }
+dialog.dlg li { padding: 4px 0; font-size: 14px; }
+dialog.dlg .btns { margin-top: 18px; }
+.steps { counter-reset: s; }
+.steps li { counter-increment: s; display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; }
+.steps li + li { border-top: 1px solid var(--line); }
+.steps li::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; color: var(--t); background: rgb(var(--acc) / .2); }
+.steps code { font-family: var(--mono); color: var(--t); }

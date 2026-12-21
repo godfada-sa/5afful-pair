@@ -1,0 +1,34 @@
+{
+  "manifestVersion": 1,
+  "id": "lucky-draw",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": "Lucky Draw",
+  "category": "fun",
+  "description": "Pick up to five random winners from the group and tag them.",
+  "permissions": [
+    "chat.send",
+    "group.members"
+  ],
+  "commands": [
+    {
+      "name": "luckydraw",
+      "who": "admin",
+      "groupOnly": true,
+      "description": "Draw one to five winners",
+      "usage": "luckydraw 3 Free airtime"
+    }
+  ],
+  "settings": [
+    {
+      "key": "skipadmins",
+      "type": "toggle",
+      "label": "Leave admins out of the draw",
+      "default": false,
+      "perGroup": true
+    }
+  ],
+  "author": {
+    "name": "SAFFUL"
+  }
+}
