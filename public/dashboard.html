@@ -48,6 +48,7 @@
       <label class="lbl" for="num">Your bot's WhatsApp number</label>
       <input class="field" id="num" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+233 24 123 4567">
       <p class="msg">Start with the country code. Your bot sends a code to its owner's private chat.</p>
+      <p class="msg">Linked your bot on or before 21 December 2026? <a href="/pair">Link it once more</a> first, or use a link.</p>
       <button class="btn p wide" id="send" type="submit">Send my code</button>
     </form>
     <form id="fcode" novalidate hidden>
@@ -56,11 +57,11 @@
       <input class="field code6" id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000">
       <button class="btn p wide" id="enter" type="submit">Sign in</button>
       <button class="btn q wide" id="again" type="button">Use another number or get a new code</button>
-      <details class="help"><summary>No code after a minute?</summary>
+      <details class="help" open><summary>No code after a minute?</summary>
         <ul>
-          <li>Check that your bot is running and up to date.</li>
+          <li>Send <code>.dashboard number</code> to your bot. It tells you if this works, and what to do if not.</li>
           <li>A bot linked before this feature must be linked once more on the <a href="/pair">pairing page</a>.</li>
-          <li>Send <code>.dashboard number</code> to your bot to see if this is switched on.</li>
+          <li>Check that your bot is running and up to date.</li>
           <li>Or use <b>With a link</b>, which works on every bot.</li>
         </ul>
       </details>

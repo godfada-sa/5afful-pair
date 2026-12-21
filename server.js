@@ -457,12 +457,15 @@ if (require.main === module) {
   const wanted = Number(process.env.PORT);
   const port = Number.isInteger(wanted) && wanted > 0 ? wanted : 3000;
   const host = process.env.HOST || '0.0.0.0';
-  const { server } = createServer();
+  const { server, dashboard } = createServer();
   server.listen(port, host, () => {
     console.log(`5AFFUL pairing site on http://localhost:${port}`);
     console.log('Pair a number, then point the bot at this address with PAIR_SITE_URL.');
   });
-  const stop = () => server.close(() => process.exit(0));
+  const stop = () => {
+    server.close(() => process.exit(0));
+    dashboard.stop(); // lets go of the waiting bots, so they move to the new site at once
+  };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 }

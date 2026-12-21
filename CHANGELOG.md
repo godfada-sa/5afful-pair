@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.3 — codes after a restart
+
+- FIXED: a site that was shutting down told waiting bots not to listen, so their
+  codes could stay away for an hour. They now come back at once.
+- A code request waits up to 7 minutes for a bot that is still reconnecting.
+- The sign-in page says up front that older bots must be linked once more.
+
 ## 1.3.2 — hidden key field
 
 - ADDED a hidden field type for the Settings tab, used for the Gemini key (bot 1.3.0).
