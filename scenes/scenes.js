@@ -1,4 +1,4 @@
-// The 3D objects on the site. <div class="scene3d" data-scene="pair|store|dash"></div> becomes a WebGL scene.
+// The 3D objects on the site. <div class="scene3d" data-scene="pair|store|dash|auth"></div> becomes a WebGL scene.
 //   - drawn only while it is on screen and the tab is visible
 //   - one still picture when the visitor asked for less motion
 //   - follows the light / dark switch
@@ -292,7 +292,76 @@ function dashScene(root, m) {
   };
 }
 
-const SCENES = { pair: pairScene, store: storeScene, dash: dashScene };
+// ---------------------------------------------------------------- sign in: a code appears on the phone, then the lock opens
+function authScene(root, m) {
+  const halo = glow(VIOLET, 6.6, 0.45);
+  halo.position.set(0.3, 0, -1.8);
+  root.add(halo);
+
+  const phone = new Group();
+  phone.add(box(1.75, 3.35, 0.2, 0.16, m.body, 7));
+  const screen = box(1.52, 3.1, 0.06, 0.1, m.panel, 5);
+  screen.position.z = 0.1;
+  phone.add(screen);
+  const ear = box(0.4, 0.07, 0.04, 0.03, m.soft, 3);
+  ear.position.set(0, 1.36, 0.15);
+  const button = box(1.16, 0.32, 0.08, 0.1, m.lit, 5);
+  button.position.set(0, -1.08, 0.16);
+  phone.add(ear, button);
+  const bubble = box(1.16, 0.5, 0.07, 0.12, m.soft, 5);
+  bubble.position.set(0, 0.86, 0.15);
+  phone.add(bubble);
+  const cells = [0, 1, 2, 3, 4, 5].map((i) => {
+    const cell = new Group();
+    const off = new Mesh(new SphereGeometry(0.075, 24, 16), m.soft);
+    const on = new Mesh(new SphereGeometry(0.085, 24, 16), m.cyan);
+    cell.add(off, on);
+    cell.position.set((i - 2.5) * 0.215, 0.12, 0.17);
+    phone.add(cell);
+    return { off, on };
+  });
+  phone.position.set(-1.05, 0.05, -0.2);
+  root.add(phone);
+
+  const lock = new Group();
+  lock.add(box(1.6, 1.3, 0.56, 0.2, m.violet, 7));
+  const face = logo(0.86, 0.1, m.white);
+  face.position.z = 0.32;
+  lock.add(face);
+  // the shackle turns around its left leg
+  const shackle = new Group();
+  shackle.position.set(-0.45, 0.6, 0);
+  const curve = new CatmullRomCurve3([[0, -0.15], [0, 0.35], [0.1, 0.66], [0.45, 0.83], [0.8, 0.66], [0.9, 0.35], [0.9, -0.05]].map(([x, y]) => new Vector3(x, y, 0)));
+  shackle.add(new Mesh(new TubeGeometry(curve, 60, 0.115, 18), m.lilac));
+  lock.add(shackle);
+  lock.position.set(1.0, -0.55, 0.65);
+  root.add(lock);
+
+  return {
+    size: [5.4, 4.3],
+    lift: 0.15,
+    tick(t) {
+      const p = (t * 0.17) % 1; // one round: digits come in, the lock opens, it closes again
+      phone.rotation.set(0.02, 0.36 + Math.sin(t * 0.5) * 0.08, 0.03);
+      phone.position.y = 0.05 + Math.sin(t * 0.9) * 0.05;
+      const gone = ease(Math.min(1, Math.max(0, (p - 0.9) / 0.08)));
+      cells.forEach((c, i) => {
+        const k = ease(Math.min(1, Math.max(0, (p - 0.06 - i * 0.055) / 0.05))) * (1 - gone);
+        c.on.scale.setScalar(Math.max(0.001, k));
+        c.off.visible = k < 0.6;
+      });
+      const open = ease(Math.min(1, Math.max(0, (p - 0.46) / 0.1))) * (1 - gone);
+      shackle.position.y = 0.6 + open * 0.24;
+      shackle.rotation.y = -open * 0.75;
+      button.position.z = 0.16 - 0.05 * Math.max(0, 1 - Math.abs(p - 0.43) / 0.03);
+      lock.rotation.set(0.05, -0.32 + Math.sin(t * 0.6) * 0.12, -0.03);
+      lock.position.y = -0.55 + Math.sin(t * 0.9 + 1.4) * 0.07;
+      halo.material.opacity = halo.userData.now * (0.75 + 0.35 * open);
+    },
+  };
+}
+
+const SCENES = { pair: pairScene, store: storeScene, dash: dashScene, auth: authScene };
 
 function mount(el) {
   const make = SCENES[el.dataset.scene];

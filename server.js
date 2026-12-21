@@ -28,6 +28,7 @@ const { renderIndex, FILENAME } = require('./lib/index-template');
 const { whatsappConnector, whatsappVersion } = require('./lib/connector');
 const { loadStore } = require('./lib/store');
 const { Dashboard, COOKIE, SESSION_MS } = require('./lib/dashboard');
+const { NumberKeys } = require('./lib/numberkey');
 const VERSION = require('./package.json').version;
 
 const PUBLIC = path.join(__dirname, 'public');
@@ -54,6 +55,8 @@ const PAIR_LIMIT = 8; // pairing attempts per address...
 const PAIR_WINDOW = 10 * 60 * 1000; // ...in ten minutes
 const SESSION_LIMIT = 20; // session downloads per address per minute (retries included)
 const SESSION_WINDOW = 60 * 1000;
+const CODE_LIMIT = 10; // dashboard code requests and tries per person...
+const CODE_WINDOW = 10 * 60 * 1000; // ...in ten minutes
 const MAX_JOBS = 40;
 
 function sendJson(res, status, body, extraHeaders = {}) {
@@ -194,12 +197,13 @@ function sessionTtlMs() {
   return safe * 60 * 1000;
 }
 
-function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), dashboard = new Dashboard(), store = loadStore({ log }) } = {}) {
+function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), keys = new NumberKeys(), dashboard = new Dashboard({ keys }), store = loadStore({ log }) } = {}) {
   const vault = new Vault({ ttlMs });
-  const site = new PairingSite({ vault, connector, log });
+  const site = new PairingSite({ vault, connector, log, stamp: (creds) => keys.stamp(creds) });
   const batcher = new Batcher({ site, vault, log });
   const pairHits = new Map();
   const sessionHits = new Map();
+  const codeHits = new Map();
   const diagCache = { at: 0, value: null }; // one probe per 30s is plenty
 
   function limited(map, address, limit, windowMs) {
@@ -227,6 +231,7 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
       if (kept.length) sessionHits.set(key, kept);
       else sessionHits.delete(key);
     }
+    for (const [key, list] of codeHits) if (now - list[list.length - 1] >= CODE_WINDOW) codeHits.delete(key);
     vault.sweep();
     dashboard.sweep();
   }, 60 * 1000);
@@ -382,10 +387,11 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
       }
 
       // ---- dashboard relay
-      const relay = pathname.match(/^\/api\/(bot|dash)\/(link|sync|unlink|open|me|run|logout)$/);
+      const relay = pathname.match(/^\/api\/(bot|dash)\/(link|sync|unlink|open|me|run|logout|status|code|verify)$/);
       if (relay) {
         const route = `${relay[1]}/${relay[2]}`;
         if (route === 'dash/me' && req.method === 'GET') return sendJson(res, 200, dashboard.me(req));
+        if (route === 'dash/status' && req.method === 'GET') return sendJson(res, 200, { number: dashboard.keys.on });
         if (req.method !== 'POST') return sendJson(res, 405, { error: 'not allowed' });
         // JSON only: a form on another site cannot send it, and the cookie is SameSite=Strict on top
         if (!/^application\/json\b/i.test(req.headers['content-type'] || '')) return sendJson(res, 415, { error: 'Send a JSON body.' });
@@ -407,6 +413,13 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
           return out ? sendJson(res, 200, out) : undefined;
         }
         if (route === 'dash/open') return sendJson(res, 200, { ok: true }, cookie(dashboard.open(String(body.token || '')), SESSION_MS / 1000));
+        if (route === 'dash/code' || route === 'dash/verify') {
+          // the host's proxy tells who is asking; without one it is the address of the connection
+          const who = `${relay[2]} ${req.headers['cf-connecting-ip'] || address}`;
+          if (limited(codeHits, who, relay[2] === 'code' ? CODE_LIMIT : CODE_LIMIT * 3, CODE_WINDOW)) return sendJson(res, 429, { error: 'Too many tries. Wait a few minutes, or use a link.' });
+          if (relay[2] === 'code') return sendJson(res, 200, dashboard.code(body.number));
+          return sendJson(res, 200, { ok: true }, cookie(dashboard.verify(String(body.ticket || ''), body.code), SESSION_MS / 1000));
+        }
         if (route === 'dash/run') return sendJson(res, 200, await dashboard.run(req, body));
         if (route === 'dash/logout') return sendJson(res, 200, dashboard.logout(req), cookie('', 0));
         return sendJson(res, 404, { error: 'not found' });

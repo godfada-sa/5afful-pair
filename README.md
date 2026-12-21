@@ -30,6 +30,8 @@ The dashboard and the plugin store add these:
 
 ```
 POST /api/bot/link|sync|unlink     dashboard relay, "Authorization: Bearer <key the bot made>"
+GET  /api/dash/status              is signing in with a number switched on?
+POST /api/dash/code|verify         number -> code on WhatsApp -> cookie
 GET  /api/store                    every plugin with the SHA-256 of its files
 GET  /store/{id}/index.js          and /store/{id}/safful-plugin.json
 ```
@@ -192,3 +194,8 @@ problem there are two ways out:
 
 Both are environment changes — no code change is needed for either.
 
+## Signing in with a phone number
+
+Set `DASH_SECRET` on the host to a random text of 32 characters or more. It signs the
+number key inside every login (`lib/numberkey.js`). Without it the dashboard offers only
+the link. Keep it secret and never change it: a new one makes every bot link again.

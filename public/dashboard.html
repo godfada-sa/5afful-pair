@@ -34,17 +34,47 @@
 </header>
 <main id="main">
 <div id="out" hidden>
-<div class="scene3d" data-scene="dash" aria-hidden="true"></div>
-<section class="wrap ph"><div class="col">
-  <h1 class="page">Dashboard</h1>
-  <p class="lead">Change your bot's settings, groups and plugins from the browser. There is no password: your bot gives you the link.</p>
+<div class="scene3d" data-scene="auth" aria-hidden="true"></div>
+<section class="wrap ph"><div class="col auth">
+  <h1 class="page">Welcome back</h1>
+  <p class="lead">Sign in to your bot</p>
   <p class="why" id="why" role="alert" hidden></p>
-  <ol class="panel steps mt">
-    <li><span>Send <code>.dashboard</code> to your bot. Use your own prefix if you changed it.</span></li>
-    <li><span>The bot answers in your private chat with a link. It works once, for five minutes.</span></li>
-    <li><span>Open the link on this device. You stay signed in for up to 12 hours.</span></li>
-  </ol>
-  <p class="msg">To sign out everywhere, send <b>.dashboard off</b>. This site does not save your settings, groups or messages.</p>
+  <div class="two" id="ways" role="tablist" aria-label="How to sign in" hidden>
+    <button type="button" role="tab" id="wnum" aria-controls="pnum" aria-selected="false">With my number</button>
+    <button type="button" role="tab" id="wlink" aria-controls="plink" aria-selected="true">With a link</button>
+  </div>
+  <div id="pnum" role="tabpanel" aria-labelledby="wnum" hidden>
+    <form id="fnum" novalidate>
+      <label class="lbl" for="num">Your bot's WhatsApp number</label>
+      <input class="field" id="num" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+233 24 123 4567">
+      <p class="msg">Start with the country code. Your bot sends a code to its owner's private chat.</p>
+      <button class="btn p wide" id="send" type="submit">Send my code</button>
+    </form>
+    <form id="fcode" novalidate hidden>
+      <p class="msg" id="sentto" role="status"></p>
+      <label class="lbl" for="code">6-digit code</label>
+      <input class="field code6" id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000">
+      <button class="btn p wide" id="enter" type="submit">Sign in</button>
+      <button class="btn q wide" id="again" type="button">Use another number or get a new code</button>
+      <details class="help"><summary>No code after a minute?</summary>
+        <ul>
+          <li>Check that your bot is running and up to date.</li>
+          <li>A bot linked before this feature must be linked once more on the <a href="/pair">pairing page</a>.</li>
+          <li>Send <code>.dashboard number</code> to your bot to see if this is switched on.</li>
+          <li>Or use <b>With a link</b>, which works on every bot.</li>
+        </ul>
+      </details>
+    </form>
+  </div>
+  <div id="plink" role="tabpanel" aria-labelledby="wlink">
+    <ol class="panel steps">
+      <li><span>Send <code>.dashboard</code> to your bot. Use your own prefix if you changed it.</span></li>
+      <li><span>The bot answers in your private chat with a link. It works once, for five minutes.</span></li>
+      <li><span>Open the link on this device. You stay signed in for up to 12 hours.</span></li>
+    </ol>
+  </div>
+  <p class="msg mid">No bot yet? <a href="/pair">Link your number</a></p>
+  <p class="msg mid">To sign out everywhere, send <b>.dashboard off</b>. This site does not save your settings, groups or messages.</p>
 </div></section>
 </div>
 <div id="in" hidden>
@@ -53,6 +83,7 @@
   <p class="live" id="live" role="status"><i></i><span>Checking</span></p>
   <div class="seg" role="tablist" aria-label="Dashboard">
     <button type="button" role="tab" data-tab="overview" aria-controls="page">Overview</button>
+    <button type="button" role="tab" data-tab="settings" aria-controls="page">Settings</button>
     <button type="button" role="tab" data-tab="groups" aria-controls="page">Groups</button>
     <button type="button" role="tab" data-tab="plugins" aria-controls="page">Plugins</button>
   </div>

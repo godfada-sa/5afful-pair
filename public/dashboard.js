@@ -35,7 +35,7 @@
     }
     return fetch('/api/dash/' + path, opt).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (r.status === 401) { signedOut(path === 'open' ? j.error : ''); throw { quiet: true }; }
+        if (r.status === 401 && path !== 'code' && path !== 'verify') { signedOut(path === 'open' ? j.error : ''); throw { quiet: true }; }
         if (!r.ok) throw { text: j.error };
         return j;
       });
@@ -74,6 +74,53 @@
     $('why').hidden = !text;
     $('why').textContent = text || '';
   }
+  // ---------------------------------------------------------------- signing in with the number
+  var ticket = '', canNumber = false;
+  function way(name) {
+    var n = name === 'number';
+    $('pnum').hidden = !n;
+    $('plink').hidden = n;
+    $('wnum').setAttribute('aria-selected', String(n));
+    $('wlink').setAttribute('aria-selected', String(!n));
+    say('');
+  }
+  function say(text) { $('why').textContent = text || ''; $('why').hidden = !text; }
+  function step(two) { $('fnum').hidden = two; $('fcode').hidden = !two; $(two ? 'code' : 'num').focus(); }
+  $('wnum').addEventListener('click', function () { way('number'); });
+  $('wlink').addEventListener('click', function () { way('link'); });
+  $('again').addEventListener('click', function () { ticket = ''; $('code').value = ''; say(''); step(false); });
+  $('code').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); });
+  $('fnum').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var typed = $('num').value.trim(), digits = typed.replace(/\D/g, '').replace(/^00/, '');
+    if (!digits) return say('Type your bot\'s WhatsApp number first.');
+    if (digits.charAt(0) === '0') return say('Start with the country code, for example 233 for Ghana, and leave out the first 0.');
+    say('');
+    $('send').disabled = true;
+    api('code', { number: digits }).then(function (r) {
+      ticket = r.ticket;
+      $('sentto').textContent = 'If a bot runs on +' + digits + ', its code is on the way to WhatsApp. It works for ' + r.minutes + ' minutes.';
+      $('code').value = '';
+      step(true);
+    }).catch(function (x) { say(why(x)); }).then(function () { $('send').disabled = false; });
+  });
+  $('fcode').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!/^\d{6}$/.test($('code').value)) return say('The code has 6 digits.');
+    say('');
+    $('enter').disabled = true;
+    api('verify', { ticket: ticket, code: $('code').value }).then(function () {
+      ticket = '';
+      $('code').value = '';
+      return api('me').then(signedIn).then(function () { $('fnum').hidden = false; $('fcode').hidden = true; });
+    }).catch(function (x) { if (!x || !x.quiet) say(why(x)); }).then(function () { $('enter').disabled = false; });
+  });
+  fetch('/api/dash/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+    canNumber = !!s.number;
+    $('ways').hidden = !canNumber;
+    if (canNumber) way('number');
+  }).catch(function () { /* the link steps are already on the page */ });
+
   function signedIn(me) {
     status = me.status;
     $('out').hidden = true;
@@ -110,10 +157,10 @@
     });
     return b;
   }
-  function select(label, options, value, fn) {
+  function select(label, options, value, fn, names) {
     var s = el('select', 'field ctl'), was = value;
     s.setAttribute('aria-label', label);
-    options.forEach(function (o) { var x = el('option', '', cap(o)); x.value = o; s.appendChild(x); });
+    options.forEach(function (o) { var x = el('option', '', (names && names[o]) || cap(o)); x.value = o; s.appendChild(x); });
     s.value = value;
     s.addEventListener('change', function () { var old = was; was = s.value; fn(s.value, function () { was = s.value = old; }); });
     return s;
@@ -215,7 +262,45 @@
     page.replaceChildren(i, list);
   }
   function groupForm(page, g) {
-    var changed = {}, bar = el('div', 'savebar'), count = el('span'), parts = [];
+    var top = [add(el('div', 'dtop'), el('h2', '', g.name), button('All groups', 'q', function () { leave(function () { view++; groupList(page); }); }))];
+    if (!g.botAdmin) top.push(el('p', 'msg', 'The bot is not an admin here. Make it one so it can delete messages and remove people.'));
+    form(page, { name: g.name, values: g.values, modules: groups.manifest.modules, top: top, again: function () { groupForm(page, g); },
+      save: function (set) { return run('group.set', { h: g.h, set: set }).then(function (d) { return function () { groupForm(page, d); }; }); } });
+  }
+
+  // ---------------------------------------------------------------- the bot's own settings
+  function settingsTab(page) {
+    load(page, 'Asking the bot for its settings…', run('bot.get').catch(function (e) {
+      if (e && /does not know/.test(e.text || '')) throw { text: 'Your bot is older than this page. Send .update now to your bot, then come back.' };
+      throw e;
+    }), function (d) { settingsForm(page, d, ''); });
+  }
+  function settingsForm(page, d, q) {
+    var i = el('input', 'field');
+    i.type = 'search'; i.placeholder = 'Search settings'; i.value = q; i.setAttribute('aria-label', 'Search settings');
+    var none = el('p', 'msg', 'No setting matches that.');
+    var filter = function () {
+      var want = i.value.trim().toLowerCase(), any = false;
+      [].forEach.call(page.querySelectorAll('[data-find]'), function (p) {
+        var title = p.getAttribute('data-find').toLowerCase().indexOf(want) >= 0, shown = 0;
+        [].forEach.call(p.children, function (r) {
+          r.hidden = !title && r.querySelector('.tx').textContent.toLowerCase().indexOf(want) < 0;
+          if (!r.hidden) shown++;
+        });
+        p.hidden = p.previousElementSibling.hidden = !shown;
+        any = any || !!shown;
+      });
+      none.hidden = any;
+    };
+    i.addEventListener('input', filter);
+    form(page, { name: 'the settings', values: d.values, modules: d.manifest.modules, top: [i, none], again: function () { settingsForm(page, d, i.value); },
+      save: function (set) { return run('bot.set', { set: set }).then(function (n) { return function () { settingsForm(page, n, i.value); }; }); } });
+    filter();
+  }
+
+  // a page of settings with one Save button. o: { name, values, modules, top, again(), save(changes) -> what to draw after it }
+  function form(page, o) {
+    var g = o, changed = {}, bar = el('div', 'savebar'), count = el('span'), parts = o.top.slice();
     dirty = null;
     var touch = function (f, value) {
       if (JSON.stringify(value) === JSON.stringify(g.values[f.key])) delete changed[f.key];
@@ -228,8 +313,8 @@
     var control = function (f) {
       var value = g.values[f.key], set = function (v) { touch(f, v); };
       if (f.type === 'toggle') return row(f.label, f.hint, toggle(f.label, value, set));
-      if (f.type === 'select') return row(f.label, f.hint, select(f.label, f.options, value, set));
-      var i = el(f.type === 'number' ? 'input' : 'textarea', 'field ctl');
+      if (f.type === 'select') return row(f.label, f.hint, select(f.label, f.options, value, set, f.names));
+      var i = el(f.type === 'number' || f.line ? 'input' : 'textarea', 'field ctl');
       i.setAttribute('aria-label', f.label);
       if (f.type === 'number') {
         i.type = 'number'; i.min = f.min; i.max = f.max; i.value = value;
@@ -247,19 +332,18 @@
       r.classList.add('stack');
       return r;
     };
-    parts.push(add(el('div', 'dtop'), el('h2', '', g.name), button('All groups', 'q', function () { leave(function () { view++; groupList(page); }); })));
-    if (!g.botAdmin) parts.push(el('p', 'msg', 'The bot is not an admin here. Make it one so it can delete messages and remove people.'));
-    groups.manifest.modules.forEach(function (m) {
+    o.modules.forEach(function (m) {
       if (!m.fields.length) return;
       var p = el('div', 'panel');
+      p.setAttribute('data-find', m.title);
       m.fields.forEach(function (f) { p.appendChild(control(f)); });
       parts.push(el('h3', 'group', m.title), p);
     });
     add(bar, count,
-      button('Discard', 'q', function () { groupForm(page, g); }),
+      button('Discard', 'q', function () { o.again(); }),
       button('Save', 'p', function (b) {
         var v = view;
-        busy(b, run('group.set', { h: g.h, set: changed }).then(function (d) { toast('Saved'); if (v === view) groupForm(page, d); }));
+        busy(b, o.save(changed).then(function (draw) { toast('Saved'); if (v === view) draw(); }));
       }));
     bar.hidden = true;
     parts.push(bar);
@@ -305,7 +389,7 @@
   }
 
   // ---------------------------------------------------------------- tabs and start
-  var PAGES = { overview: overview, groups: groupTab, plugins: pluginTab };
+  var PAGES = { overview: overview, settings: settingsTab, groups: groupTab, plugins: pluginTab };
   var tabs = [].slice.call(document.querySelectorAll('[data-tab]'));
   function show(name) {
     tab = name;

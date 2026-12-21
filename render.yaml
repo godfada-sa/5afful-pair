@@ -12,3 +12,6 @@ services:
       # 22+ can load the ES-module WhatsApp library; the site also works on 20 via dynamic import
       - key: NODE_VERSION
         value: "22"
+      # signs the number keys, for "sign in with my number" on the dashboard. Never change it: the bots would have to be linked again
+      - key: DASH_SECRET
+        generateValue: true

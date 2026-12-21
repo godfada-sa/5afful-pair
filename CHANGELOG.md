@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 — sign in to the dashboard with a phone number
+
+- ADDED "With my number" on `/dashboard`: type the bot's number, the bot sends its
+  owner a 6-digit code on WhatsApp, type the code. The link still works.
+- ADDED a signed number key inside every login made here (`lib/numberkey.js`), so
+  this site knows which bot runs on a number without storing anything. It needs
+  `DASH_SECRET` on the host; without it only the link is offered. Bots that were
+  linked before must be linked once more to use their number.
+- The answer is the same for every number, a code works only in the browser that
+  asked for it, for ten minutes and five tries, and requests are limited.
+- ADDED a 3D phone and lock on the sign-in page.
+- ADDED a Settings tab on the dashboard, with a search box. The bot sends the list of
+  settings, so new ones need no change here.
+
 ## 1.2.0 — dashboard, plugin store and 3D scenes
 
 - ADDED `/dashboard`: manage a bot from the browser. The bot sends its owner a
