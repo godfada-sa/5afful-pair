@@ -338,6 +338,7 @@
         i.addEventListener('input', function () { set(i.value.split('\n').map(function (w) { return w.trim(); }).filter(Boolean)); });
       } else {
         i.maxLength = f.max; i.value = value || '';
+        if (f.secret) { i.type = 'password'; i.autocomplete = 'off'; i.placeholder = 'Paste a new key'; }
         i.addEventListener('input', function () { set(i.value); });
       }
       var r = row(f.label, f.type === 'words' ? 'One word on each line.' : f.hint, i);

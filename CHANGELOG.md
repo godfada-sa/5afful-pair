@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2 — hidden key field
+
+- ADDED a hidden field type for the Settings tab, used for the Gemini key (bot 1.3.0).
+  What is typed goes to the bot once; the bot never sends a key back.
+
 ## 1.3.1 — paste the dashboard link
 
 - ADDED a box under "With a link" on `/dashboard`, for a link that is on another
