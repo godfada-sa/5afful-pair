@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+
+- The picture shown when the site link is shared on WhatsApp is now the 5AFFUL logo.
+
 ## 1.5.1
 
 - The line about running bots on the pairing page is shorter.
