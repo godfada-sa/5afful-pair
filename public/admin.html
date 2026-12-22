@@ -40,10 +40,10 @@
   <h1 class="page">Admin</h1>
   <p class="lead">See which bots are online</p>
   <p class="why" id="why" role="alert" hidden></p>
-  <form id="fpass" novalidate>
-    <input class="sr" type="text" name="username" autocomplete="username" value="admin" tabindex="-1" aria-hidden="true" readonly>
+  <form id="fpass" method="post" action="/admin" novalidate>
+    <input class="sr" type="text" id="user" name="username" autocomplete="username" value="admin" tabindex="-1" aria-hidden="true">
     <label class="lbl" for="pass">Password</label>
-    <input class="field" id="pass" type="password" autocomplete="current-password" maxlength="200">
+    <input class="field" id="pass" name="password" type="password" autocomplete="current-password" maxlength="200" placeholder="Admin password" required>
     <button class="btn p wide" id="enter" type="submit">Sign in</button>
   </form>
 </div></section>

@@ -501,7 +501,15 @@
     var b = $('enter');
     if (!$('pass').value) { $('pass').focus(); return; }
     b.disabled = true;
-    api('login', { password: $('pass').value }).then(function () { $('pass').value = ''; $('why').hidden = true; return load(); }, function (err) {
+    var typed = $('pass').value;
+    api('login', { password: typed }).then(function () {
+      $('why').hidden = true;
+      // let the browser offer to save the password: Chrome asks at once, others when the form goes away
+      if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+        try { navigator.credentials.store(new window.PasswordCredential({ id: 'admin', password: typed, name: '5AFFUL admin' })).catch(function () {}); } catch (e) { /* not offered */ }
+      }
+      return load().then(function () { setTimeout(function () { $('pass').value = ''; }, 3000); });
+    }, function (err) {
       $('why').textContent = err.text || 'Something went wrong. Try again.';
       $('why').hidden = false;
       $('pass').select();

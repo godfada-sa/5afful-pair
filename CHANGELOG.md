@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.4
+
+- The admin password box can be saved and filled in by the browser, and says what goes in it.
+
 ## 1.5.3
 
 - The dashboard stays signed in on the same browser (up to 400 days, renewed while it is used), also when the site restarts. It ends with Sign out, or for every browser with `.dashboard off`. Needs `DASH_SECRET`; without it nothing changes.
