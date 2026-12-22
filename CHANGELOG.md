@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.3
+
+- The dashboard stays signed in on the same browser (up to 400 days, renewed while it is used), also when the site restarts. It ends with Sign out, or for every browser with `.dashboard off`. Needs `DASH_SECRET`; without it nothing changes.
+- Bots on 1.6.3 or later reconnect to the dashboard by themselves after the site restarts.
+
 ## 1.5.2
 
 - The picture shown when the site link is shared on WhatsApp is now the 5AFFUL logo.

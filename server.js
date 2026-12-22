@@ -428,7 +428,12 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
       const relay = pathname.match(/^\/api\/(bot|dash)\/(link|sync|unlink|open|me|run|logout|status|code|verify)$/);
       if (relay) {
         const route = `${relay[1]}/${relay[2]}`;
-        if (route === 'dash/me' && req.method === 'GET') return sendJson(res, 200, dashboard.me(req));
+        if (route === 'dash/me' && req.method === 'GET') {
+          const me = dashboard.me(req);
+          const fresh = dashboard.renew(req);
+          const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+          return sendJson(res, 200, me, fresh ? { 'Set-Cookie': `${COOKIE}=${fresh}; Path=/api/dash; HttpOnly; SameSite=Strict; Max-Age=${dashboard.cookieAge}${secure}` } : undefined);
+        }
         if (route === 'dash/status' && req.method === 'GET') return sendJson(res, 200, { number: dashboard.keys.on });
         if (req.method !== 'POST') return sendJson(res, 405, { error: 'not allowed' });
         // JSON only: a form on another site cannot send it, and the cookie is SameSite=Strict on top
@@ -450,13 +455,13 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
           const out = await dashboard.sync(req, body, conn);
           return out ? sendJson(res, 200, out) : undefined;
         }
-        if (route === 'dash/open') return sendJson(res, 200, { ok: true }, cookie(dashboard.open(String(body.token || '')), SESSION_MS / 1000));
+        if (route === 'dash/open') return sendJson(res, 200, { ok: true }, cookie(dashboard.open(String(body.token || '')), dashboard.cookieAge));
         if (route === 'dash/code' || route === 'dash/verify') {
           // the host's proxy tells who is asking; without one it is the address of the connection
           const who = `${relay[2]} ${req.headers['cf-connecting-ip'] || address}`;
           if (limited(codeHits, who, relay[2] === 'code' ? CODE_LIMIT : CODE_LIMIT * 3, CODE_WINDOW)) return sendJson(res, 429, { error: 'Too many tries. Wait a few minutes, or use a link.' });
           if (relay[2] === 'code') return sendJson(res, 200, dashboard.code(body.number));
-          return sendJson(res, 200, { ok: true }, cookie(dashboard.verify(String(body.ticket || ''), body.code), SESSION_MS / 1000));
+          return sendJson(res, 200, { ok: true }, cookie(dashboard.verify(String(body.ticket || ''), body.code), dashboard.cookieAge));
         }
         if (route === 'dash/run') return sendJson(res, 200, await dashboard.run(req, body));
         if (route === 'dash/logout') return sendJson(res, 200, dashboard.logout(req), cookie('', 0));
