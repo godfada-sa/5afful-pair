@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+
+- ADDED on `/admin`: Message owner, on every bot (1.6.0 and later). Only that owner gets it. It waits 3 days for a bot that is offline.
+- ADDED: Try again, for a bot that could not take the newest version, and the reason why (bots 1.6.8 and later).
+- FIXED: a bot that was sent one version by hand and never took it was left out of later updates.
+
 ## 1.5.4
 
 - The admin password box can be saved and filled in by the browser, and says what goes in it.

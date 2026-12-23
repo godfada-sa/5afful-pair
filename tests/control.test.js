@@ -132,3 +132,35 @@ test('a database that is away never wipes what is saved', async () => {
     db.down = true; const r = await s.act('notice.set', { text: 'x' }); assert.match(r.body.control.trouble, /not be saved|could not be saved/);
   } finally { await s.stop(); }
 });
+
+test('a message to one owner: only that bot, once, and none gets lost next to a message to all', using({}, async (s) => {
+  await s.ping(1, { name: 'A' }); await s.ping(2, { name: 'B' }); await s.ping(3, { name: 'Old', up: undefined });
+  const key = async (n) => (await s.see()).bots.find((b) => b.name === n).key; const k = await key('A');
+  assert.strictEqual((await s.act('news.one', { key: k, text: ' ' })).status, 400); assert.strictEqual((await s.act('news.one', { key: 'x', text: 'a' })).status, 404);
+  assert.strictEqual((await s.act('news.one', { key: await key('Old'), text: 'a' })).status, 409);
+  await s.act('news.one', { key: k, text: 'only you' }); await s.act('news.send', { text: 'all' });
+  const one = (await s.ping(1)).news; assert.strictEqual(one.text, 'only you'); assert.strictEqual((await s.ping(2)).news.text, 'all');
+  const two = (await s.ping(1, { news: one.id })).news; assert.strictEqual(two.text, 'all'); assert.ok(!(await s.ping(1, { news: two.id })).news);
+  assert.strictEqual((await s.see()).control.direct[k].got, true);
+  await s.act('news.cancel', { key: k }); assert.deepStrictEqual((await s.see()).control.direct, {});
+  await s.act('news.one', { key: k, text: 'later' }); s.clock.t += 73 * 3600000; s.online.sweep(); assert.deepStrictEqual(s.control.set.direct, {});
+}));
+
+test('try again: with a number, once, and only for a bot that can', using({}, async (s) => {
+  const fail = { to: '1.7.0', why: 'crash', note: 'TypeError\nat core/x.js:4' };
+  await s.ping(1, { fail }); const k = (await s.see()).bots[0].key; assert.strictEqual((await s.see()).bots[0].fail.note, 'TypeErrorat core/x.js:4');
+  assert.strictEqual((await s.act('update.again', { key: k })).status, 409, 'too old');
+  await s.ping(1, { again: 0 }); assert.strictEqual((await s.act('update.again', { key: k })).status, 409, 'no trouble');
+  await s.ping(1, { fail, again: 0, up: 'ask' }); assert.strictEqual((await s.act('update.again', { key: k })).status, 409, 'its owner decides');
+  await s.ping(1, { fail, again: 0 }); assert.strictEqual((await s.act('update.again', { key: k })).status, 200);
+  const a = await s.ping(1, { fail, again: 0 }); assert.strictEqual(a.update, '1.7.0'); assert.ok(a.again > 0);
+  assert.strictEqual((await s.ping(1, { again: a.again })).update, '1.7.0', 'still busy with it');
+  assert.ok(!(await s.ping(1, { fail, again: a.again })).update, 'crashed again: over'); assert.deepStrictEqual([s.control.set.solo, s.control.set.again], [{}, {}]);
+  assert.strictEqual((await s.act('update.again', { key: k })).status, 200); assert.ok((await s.ping(1, { fail, again: a.again })).again > a.again);
+}));
+
+test('an old order for one bot does not keep it from the next update', using({}, async (s) => {
+  await s.ping(1); const k = (await s.see()).bots[0].key; await s.act('update.one', { key: k });
+  s.control.latest = { version: '1.8.0', at: s.clock.t }; await s.act('update.start', { stage: 100 });
+  assert.strictEqual((await s.ping(1)).update, '1.8.0');
+}));

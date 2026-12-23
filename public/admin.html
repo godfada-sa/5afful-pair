@@ -110,7 +110,7 @@
     <ul class="facts">
       <li>Bots with auto-update on install it from your GitHub and restart, within about 10 minutes.</li>
       <li>Where the owner switched auto-update off, the owner gets a message and decides.</li>
-      <li>A bot that crashes on it goes back to its old version. If that happens to several, the update stops by itself.</li>
+      <li>A bot that crashes on it goes back to its old version. Open it under Bots to try again or message its owner. If that happens to several, the update stops by itself.</li>
     </ul>
   </div>
 
@@ -169,6 +169,7 @@
 </main>
 <footer class="wrap"><p class="copy">5AFFUL uses an unofficial WhatsApp Web connection. Need help? <a href="https://t.me/saf_ful" target="_blank" rel="noopener noreferrer">Ask on Telegram</a></p></footer>
 <dialog class="dlg" id="sure" aria-labelledby="sure-h"><h2 id="sure-h"></h2><p id="sure-p"></p><div class="btns"><button class="btn" type="button" id="sure-no">Cancel</button><button class="btn p" type="button" id="sure-yes"></button></div></dialog>
+<dialog class="dlg" id="dm" aria-labelledby="dm-h"><h2 id="dm-h"></h2><form id="fdm"><textarea class="field" id="dmtext" maxlength="800" rows="5" aria-label="Message to this owner" placeholder="Write a short message"></textarea><p class="foot"><span id="dmleft">800 left</span></p><div class="btns"><button class="btn" type="button" id="dm-no">Cancel</button><button class="btn p" type="submit">Send</button></div></form></dialog>
 <p class="toast" id="toast" role="status" hidden></p>
 <script src="/safful-ui.js"></script>
 <script src="/admin.js"></script>
