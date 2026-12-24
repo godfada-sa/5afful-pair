@@ -415,6 +415,23 @@
     c.paused.forEach(function (x) { p.appendChild(row('.' + x.name, x.why || 'no reason given', btn('', 'Switch on', function (b) { act(b, { do: 'pause.remove', name: x.name }, '.' + x.name + ' works again within 10 minutes'); }))); });
   }
 
+  // the keys for Instagram: a key goes in and never comes back, only its last four characters
+  function keys() {
+    var m = data.media, box = $('keys');
+    box.textContent = '';
+    $('k-used').textContent = plural(m.used, 'request') + ' this month';
+    $('k-trouble').hidden = !m.trouble;
+    $('k-trouble').textContent = m.trouble;
+    m.keys.forEach(function (k) {
+      var say = k.state === 'ready' ? 'Ready' : k.state === 'used up' ? 'Used up, tried again within the hour' : 'Refused by RapidAPI, tried again within the hour';
+      box.appendChild(row('Ends in ' + k.end, say + (k.host ? '. Set in Render' : ''), k.host ? null : btn('', 'Remove', function (x) {
+        sure('Remove the key ending in ' + k.end + '?', 'Bots stop using it at once.', 'Remove', true).then(function (ok) { if (ok) act(x, { do: 'keys.remove', id: k.id }, 'Removed'); });
+      })));
+    });
+    if (!m.keys.length) box.appendChild(el('p', 'msg', 'No key yet. Bots only use the free way.'));
+    $('k-note').textContent = 'The free way opens most posts, so your monthly limit is only used for the others. One bot can ask for 60 posts a day.' + (data.control.kept ? '' : ' No database is connected, so a key added here is gone when the site restarts. Put it in Render as RAPIDAPI_KEYS instead.');
+  }
+
   function shop() {
     var box = $('shop');
     if (box.contains(document.activeElement)) return; // a choice is open
@@ -468,7 +485,7 @@
     $('trouble').textContent = c.trouble;
     $('c-bl').textContent = c.blocked.length;
     $('t-update').classList.toggle('dot', !!(c.rollout && c.rollout.state === 'stopped') || !!(!c.rollout && c.latest && c.behind.auto));
-    problems(); updates(); messages(); commands(); shop(); history();
+    problems(); updates(); messages(); commands(); keys(); shop(); history();
   }
 
   function tab(name) {
@@ -516,6 +533,12 @@
   form('fpause', 'pname', function (b, done) {
     var name = $('pname').value.trim().toLowerCase().replace(/^[^a-z0-9]+/, '');
     sure('Pause .' + name + ' on all bots?', 'Nobody can use it until you switch it on again. It takes up to 10 minutes to reach every bot.', 'Pause it').then(function (ok) { if (ok) act(b, { do: 'pause.add', name: name, why: $('pwhy').value }, '.' + name + ' is paused').then(done); });
+  });
+  $('fkeys').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, all = [1, 2, 3].map(function (i) { return $('kkey' + i).value.trim(); }).filter(Boolean);
+    if (!all.length) { $('kkey1').focus(); return; }
+    act(f.querySelector('[type=submit]'), { do: 'keys.add', keys: all.join(',') }, 'Added. Bots can use ' + (all.length > 1 ? 'them' : 'it') + ' now').then(function (ok) { if (ok) f.reset(); });
   });
   $('newsstop').addEventListener('click', function () { act(this, { do: 'news.stop' }, 'Nobody else gets it'); });
   $('sitestop').addEventListener('click', function () { act(this, { do: 'notice.set', text: '' }, 'Removed'); });

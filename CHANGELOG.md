@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+- ADDED on `/admin`: Instagram. RapidAPI keys added here are used by every bot on 1.7.1 or later, for posts the public page does not show. The keys stay on the site: a bot sends the link of a post and gets the addresses of its pictures and videos.
+
 ## 1.6.0
 
 - ADDED on `/admin`: Message owner, on every bot (1.6.0 and later). Only that owner gets it. It waits 3 days for a bot that is offline.
