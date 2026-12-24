@@ -10,7 +10,6 @@
 //   GET  /healthz                -> { ok: true }   (cheap, for uptime pings)
 //   GET  /api/store, /store/<id>/<file> -> the plugin store (lib/store.js)
 //   POST /api/bot/*, /api/dash/* -> the dashboard relay (lib/dashboard.js)
-//   POST /api/bot/media          -> what is in an Instagram post, for bots, with the admin's keys (lib/media.js)
 //   POST /api/bot/ping, /api/admin/* -> which bots are online, and the admin's buttons (lib/online.js, lib/control.js)
 //
 // The bot only calls /api/session/<ID>, from Node (server-to-server), so that
@@ -33,7 +32,6 @@ const { Dashboard, COOKIE, SESSION_MS } = require('./lib/dashboard');
 const { NumberKeys } = require('./lib/numberkey');
 const { Keep } = require('./lib/keep');
 const { Control } = require('./lib/control');
-const { Media } = require('./lib/media');
 const { Online, COOKIE: ADMIN_COOKIE, SESSION_MS: ADMIN_MS } = require('./lib/online');
 const VERSION = require('./package.json').version;
 
@@ -64,7 +62,6 @@ const SESSION_WINDOW = 60 * 1000;
 const CODE_LIMIT = 10; // dashboard code requests and tries per person...
 const CODE_WINDOW = 10 * 60 * 1000; // ...in ten minutes
 const PING_LIMIT = 600; // online signals per address in ten minutes (many bots can share one host)
-const MEDIA_LIMIT = 100; // Instagram posts per address in ten minutes
 const LOGIN_LIMIT = 6; // admin passwords per person...
 const LOGIN_LIMIT_ALL = 300; // ...and from everybody together, in ten minutes
 const MAX_JOBS = 40;
@@ -207,7 +204,7 @@ function sessionTtlMs() {
   return safe * 60 * 1000;
 }
 
-function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), keys = new NumberKeys(), dashboard = new Dashboard({ keys }), store = loadStore({ log }), online = new Online({ control: new Control({ keep: new Keep(), log }), media: new Media({ keep: new Keep(), log }) }) } = {}) {
+function createServer({ connector = whatsappConnector, log = console.log, sessionTtlMs: ttlMs = sessionTtlMs(), keys = new NumberKeys(), dashboard = new Dashboard({ keys }), store = loadStore({ log }), online = new Online({ control: new Control({ keep: new Keep(), log }) }) } = {}) {
   const vault = new Vault({ ttlMs });
   const site = new PairingSite({ vault, connector, log, stamp: (creds) => keys.stamp(creds) });
   const batcher = new Batcher({ site, vault, log });
@@ -216,7 +213,6 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
   const codeHits = new Map();
   const pingHits = new Map();
   const loginHits = new Map();
-  const mediaHits = new Map();
   const diagCache = { at: 0, value: null }; // one probe per 30s is plenty
 
   function limited(map, address, limit, windowMs) {
@@ -245,7 +241,7 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
       else sessionHits.delete(key);
     }
     for (const [key, list] of codeHits) if (now - list[list.length - 1] >= CODE_WINDOW) codeHits.delete(key);
-    for (const map of [pingHits, loginHits, mediaHits]) for (const [key, list] of map) if (now - list[list.length - 1] >= CODE_WINDOW) map.delete(key);
+    for (const map of [pingHits, loginHits]) for (const [key, list] of map) if (now - list[list.length - 1] >= CODE_WINDOW) map.delete(key);
     vault.sweep();
     dashboard.sweep();
     online.sweep();
@@ -402,7 +398,7 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
       }
 
       // ---- which bots are online
-      const admin = pathname.match(/^\/api\/(bot\/ping|bot\/media|admin\/(?:login|logout|bots|do))$/);
+      const admin = pathname.match(/^\/api\/(bot\/ping|admin\/(?:login|logout|bots|do))$/);
       if (admin) {
         const route = admin[1];
         const from = req.headers['cf-connecting-ip'] || address; // the host's proxy tells who is asking
@@ -419,10 +415,6 @@ function createServer({ connector = whatsappConnector, log = console.log, sessio
         if (route === 'bot/ping') {
           if (limited(pingHits, from, PING_LIMIT, CODE_WINDOW)) return sendJson(res, 429, { error: 'too many' });
           return sendJson(res, 200, online.ping(body));
-        }
-        if (route === 'bot/media') {
-          if (limited(mediaHits, from, MEDIA_LIMIT, CODE_WINDOW)) return sendJson(res, 429, { error: 'too many' });
-          return sendJson(res, 200, await online.find(body));
         }
         const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
         const cookie = (value, age) => ({ 'Set-Cookie': `${ADMIN_COOKIE}=${value}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}` });
@@ -514,10 +506,9 @@ if (require.main === module) {
     console.log('Pair a number, then point the bot at this address with PAIR_SITE_URL.');
   });
   const stop = () => {
-    server.close(() => Promise.all([online.control.saving, online.media.saving]).then(() => process.exit(0)));
+    server.close(() => online.control.saving.then(() => process.exit(0)));
     dashboard.stop(); // lets go of the waiting bots, so they move to the new site at once
     online.control.save('stats');
-    if (online.media.dirty) online.media.save();
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);

@@ -23,6 +23,3 @@ services:
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN
         sync: false
-      # optional: RapidAPI keys for Instagram, with commas between them. They can also be added on the admin page
-      - key: RAPIDAPI_KEYS
-        sync: false

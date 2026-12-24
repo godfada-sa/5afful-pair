@@ -212,12 +212,6 @@ Bots 1.6.0 and later get at most three things in the answer to their signal: the
 a message for the owner, and the paused commands with a reason. The update itself always comes from the
 official GitHub repo, and only when auto-update is on. There is no way to run a command on a bot from here.
 
-The Instagram tab holds RapidAPI keys ("Social Download All In One") that every bot from 1.7.1 on can use. A bot sends
-the link of a post and gets back the addresses of its pictures and videos, which it checks and fetches itself. The
-keys never leave the site (`lib/media.js`), links are not logged or kept with the bot that asked, and one bot can ask
-for 60 posts a day. The keys are kept in the same database. Without one, set them as `RAPIDAPI_KEYS` on the host, with
-commas between them.
-
 ## Signing in with a phone number
 
 Set `DASH_SECRET` on the host to a random text of 32 characters or more. It signs the

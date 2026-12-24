@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+
+- REMOVED on `/admin`: the Instagram tab with the RapidAPI keys. Bots do not need it.
+
 ## 1.7.0
 
 - ADDED on `/admin`: Instagram. RapidAPI keys added here are used by every bot on 1.7.1 or later, for posts the public page does not show. The keys stay on the site: a bot sends the link of a post and gets the addresses of its pictures and videos.
