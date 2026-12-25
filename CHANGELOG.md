@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2
+
+- ADDED: the `index.js` people download checks the signature of the bot before it installs it. Files that somebody else changed on GitHub are refused. Put this live only after a signed bot release is on GitHub.
+
 ## 1.7.1
 
 - REMOVED on `/admin`: the Instagram tab with the RapidAPI keys. Bots do not need it.
